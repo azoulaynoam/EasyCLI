@@ -1,0 +1,74 @@
+{
+  "name": "git",
+  "description": "Distributed version control",
+  "subcommands": [
+    {
+      "name": "clone",
+      "description": "Clone a repository into a new directory"
+    },
+    {
+      "name": "pull",
+      "description": "Fetch from and integrate with another repository"
+    },
+    {
+      "name": "push",
+      "description": "Update remote refs along with associated objects"
+    },
+    {
+      "name": "fetch",
+      "description": "Download objects and refs from another repository"
+    },
+    {
+      "name": "checkout",
+      "description": "Switch branches or restore working tree files",
+      "gitBranches": true
+    },
+    {
+      "name": "switch",
+      "description": "Switch branches",
+      "gitBranches": true
+    },
+    {
+      "name": "commit",
+      "description": "Record changes to the repository",
+      "options": [
+        { "name": "-m", "description": "Commit message" },
+        { "name": "--amend", "description": "Amend previous commit" }
+      ]
+    },
+    {
+      "name": "status",
+      "description": "Show working tree status"
+    },
+    {
+      "name": "diff",
+      "description": "Show changes between commits, commit and working tree"
+    },
+    {
+      "name": "log",
+      "description": "Show commit logs"
+    },
+    {
+      "name": "branch",
+      "description": "List, create, or delete branches"
+    },
+    {
+      "name": "remote",
+      "description": "Manage set of tracked repositories",
+      "subcommands": [
+        { "name": "add", "description": "Adds a new remote" },
+        { "name": "remove", "description": "Deletes a remote" },
+        { "name": "rename", "description": "Renames a remote" },
+        { "name": "show", "description": "Gives some information about the remote" }
+      ]
+    },
+    {
+      "name": "stash",
+      "description": "Stash the changes in a dirty working directory"
+    }
+  ],
+  "options": [
+    { "name": "--version", "description": "Show version" },
+    { "name": "-C", "description": "Run as if git was started in given path" }
+  ]
+}

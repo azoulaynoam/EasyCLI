@@ -1,0 +1,39 @@
+# Rust / Cargo
+/target/
+**/*.rs.bk
+*.pdb
+
+# Swift / macOS menu bar (built by macos/build-menubar.sh)
+macos/CLIAutocompleteMenubar/.build/
+macos/CLIAutocompleteMenubar.app/
+**/*.dSYM/
+.swiftpm/
+
+# Xcode (if added later)
+DerivedData/
+xcuserdata/
+*.xcuserstate
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# Editors
+*.swp
+*~
+.#*
+*.swo
+
+# Local env / secrets
+.env
+.env.*
+!.env.example
+
+# Agent / local tooling
+.claude/

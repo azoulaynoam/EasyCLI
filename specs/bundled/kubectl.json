@@ -1,0 +1,13 @@
+{
+  "name": "kubectl",
+  "description": "Kubernetes command-line tool",
+  "subcommands": [
+    { "name": "get", "description": "Display one or many resources" },
+    { "name": "describe", "description": "Show details of a specific resource" },
+    { "name": "apply", "description": "Apply a configuration to a resource" },
+    { "name": "delete", "description": "Delete resources" },
+    { "name": "logs", "description": "Print the logs for a container" },
+    { "name": "create", "description": "Create a resource from a file or stdin" },
+    { "name": "port-forward", "description": "Forward local ports to a pod" }
+  ]
+}

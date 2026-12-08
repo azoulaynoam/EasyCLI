@@ -1,0 +1,189 @@
+mod complete;
+mod doctor;
+mod install;
+mod ipc;
+mod parse;
+mod paths;
+mod settings;
+
+use clap::{Parser, Subcommand};
+use cli_autocomplete_protocol::CompleteRequest;
+
+#[derive(Parser)]
+#[command(name = "cli-autocomplete", about = "In-terminal CLI autocomplete")]
+struct Cli {
+    #[command(subcommand)]
+    command: Commands,
+}
+
+#[derive(Subcommand)]
+enum Commands {
+    /// Run the completion daemon (background IPC server)
+    Daemon,
+    /// One-shot completion (JSON request on stdin or --buffer)
+    Complete {
+        #[arg(long)]
+        buffer: String,
+        /// Cursor position in characters; defaults to the end of the buffer
+        #[arg(long)]
+        cursor: Option<usize>,
+        #[arg(long)]
+        cwd: Option<String>,
+        #[arg(long)]
+        path: Option<String>,
+    },
+    /// Query daemon or run embedded engine; prints JSON response
+    Query {
+        #[arg(long)]
+        buffer: String,
+        /// Cursor position in characters; defaults to the end of the buffer
+        #[arg(long)]
+        cursor: Option<usize>,
+        #[arg(long)]
+        cwd: Option<String>,
+    },
+    /// Install zsh integration
+    Install {
+        #[arg(long)]
+        plugin: Option<String>,
+    },
+    /// Diagnostics
+    Doctor,
+    /// Print whether autocomplete is enabled (for shell integrations)
+    Status,
+    /// Turn in-terminal autocomplete on
+    Enable,
+    /// Turn in-terminal autocomplete off
+    Disable,
+    /// Flip the on/off state
+    Toggle,
+}
+
+fn main() {
+    tracing_subscriber::fmt()
+        .with_env_filter(
+            tracing_subscriber::EnvFilter::try_from_default_env()
+                .unwrap_or_else(|_| tracing_subscriber::EnvFilter::new("warn")),
+        )
+        .init();
+
+    let cli = Cli::parse();
+    let code = match cli.command {
+        Commands::Daemon => match ipc::run_daemon() {
+            Ok(()) => 0,
+            Err(e) => {
+                eprintln!("daemon error: {e}");
+                1
+            }
+        },
+        Commands::Complete {
+            buffer,
+            cursor,
+            cwd,
+            path,
+        } => run_complete(buffer, cursor, cwd, path),
+        Commands::Query {
+            buffer,
+            cursor,
+            cwd,
+        } => run_query(buffer, cursor, cwd),
+        Commands::Install { plugin } => {
+            let plugin = plugin.unwrap_or_else(|| {
+                install::default_plugin_path()
+                    .canonicalize()
+                    .map(|p| p.display().to_string())
+                    .unwrap_or_else(|_| install::default_plugin_path().display().to_string())
+            });
+            match install::install_zsh(&plugin) {
+                Ok(()) => 0,
+                Err(e) => {
+                    eprintln!("install error: {e}");
+                    1
+                }
+            }
+        }
+        Commands::Doctor => doctor::run(),
+        Commands::Status => {
+            println!("{}", if settings::is_enabled() { "enabled" } else { "disabled" });
+            0
+        }
+        Commands::Enable => match settings::set_enabled(true) {
+            Ok(()) => {
+                println!("enabled");
+                0
+            }
+            Err(e) => {
+                eprintln!("{e}");
+                1
+            }
+        },
+        Commands::Disable => match settings::set_enabled(false) {
+            Ok(()) => {
+                println!("disabled");
+                0
+            }
+            Err(e) => {
+                eprintln!("{e}");
+                1
+            }
+        },
+        Commands::Toggle => match settings::toggle_enabled() {
+            Ok(on) => {
+                println!("{}", if on { "enabled" } else { "disabled" });
+                0
+            }
+            Err(e) => {
+                eprintln!("{e}");
+                1
+            }
+        },
+    };
+    std::process::exit(code);
+}
+
+fn run_complete(
+    buffer: String,
+    cursor: Option<usize>,
+    cwd: Option<String>,
+    path: Option<String>,
+) -> i32 {
+    let cursor = cursor.unwrap_or_else(|| buffer.chars().count());
+    let req = CompleteRequest {
+        buffer,
+        cursor,
+        cwd: cwd.unwrap_or_else(|| std::env::current_dir().map(|p| p.display().to_string()).unwrap_or_default()),
+        path_env: path.unwrap_or_else(|| std::env::var("PATH").unwrap_or_default()),
+    };
+    let mut c = complete::Completer::new();
+    let resp = c.complete(&req);
+    match serde_json::to_string(&resp) {
+        Ok(s) => {
+            println!("{s}");
+            0
+        }
+        Err(e) => {
+            eprintln!("{e}");
+            1
+        }
+    }
+}
+
+fn run_query(buffer: String, cursor: Option<usize>, cwd: Option<String>) -> i32 {
+    let cursor = cursor.unwrap_or_else(|| buffer.chars().count());
+    let req = CompleteRequest {
+        buffer,
+        cursor,
+        cwd: cwd.unwrap_or_else(|| std::env::current_dir().map(|p| p.display().to_string()).unwrap_or_default()),
+        path_env: std::env::var("PATH").unwrap_or_default(),
+    };
+    match ipc::query(&req) {
+        Ok(resp) => {
+            println!("{}", serde_json::to_string(&resp).unwrap());
+            0
+        }
+        Err(e) => {
+            eprintln!("{e}");
+            1
+        }
+    }
+}

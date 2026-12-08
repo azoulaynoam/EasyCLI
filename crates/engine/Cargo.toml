@@ -1,0 +1,20 @@
+[package]
+name = "cli-autocomplete"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "In-terminal CLI autocomplete engine and daemon"
+
+[[bin]]
+name = "cli-autocomplete"
+path = "src/main.rs"
+
+[dependencies]
+cli-autocomplete-protocol = { path = "../protocol" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+clap = { version = "4", features = ["derive"] }
+dirs = "6"
+thiserror = "2"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }

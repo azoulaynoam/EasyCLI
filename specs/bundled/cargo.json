@@ -1,0 +1,14 @@
+{
+  "name": "cargo",
+  "description": "Rust package manager",
+  "subcommands": [
+    { "name": "build", "description": "Compile the current package" },
+    { "name": "run", "description": "Run a binary or example of the local package" },
+    { "name": "test", "description": "Execute unit and integration tests" },
+    { "name": "check", "description": "Check code without producing an executable" },
+    { "name": "clippy", "description": "Run Clippy lints" },
+    { "name": "fmt", "description": "Format Rust code" },
+    { "name": "publish", "description": "Upload this package to the registry" },
+    { "name": "add", "description": "Add dependencies to Cargo.toml" }
+  ]
+}

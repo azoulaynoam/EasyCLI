@@ -1,0 +1,19 @@
+{
+  "name": "npm",
+  "description": "Node package manager",
+  "subcommands": [
+    { "name": "install", "description": "Install a package", "options": [{ "name": "--save-dev", "description": "Save as dev dependency" }] },
+    { "name": "run", "description": "Run a script from package.json" },
+    { "name": "test", "description": "Run test script" },
+    { "name": "publish", "description": "Publish a package" },
+    { "name": "init", "description": "Initialize a package.json" },
+    { "name": "update", "description": "Update packages" },
+    { "name": "uninstall", "description": "Remove a package" },
+    { "name": "ci", "description": "Clean install from lockfile" },
+    { "name": "outdated", "description": "Check for outdated packages" }
+  ],
+  "options": [
+    { "name": "--version", "description": "Show version" },
+    { "name": "-g", "description": "Global install" }
+  ]
+}

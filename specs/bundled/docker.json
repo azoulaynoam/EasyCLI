@@ -1,0 +1,14 @@
+{
+  "name": "docker",
+  "description": "Container platform",
+  "subcommands": [
+    { "name": "run", "description": "Run a command in a new container" },
+    { "name": "build", "description": "Build an image from a Dockerfile" },
+    { "name": "ps", "description": "List containers" },
+    { "name": "images", "description": "List images" },
+    { "name": "pull", "description": "Pull an image from a registry" },
+    { "name": "push", "description": "Push an image to a registry" },
+    { "name": "exec", "description": "Run a command in a running container" },
+    { "name": "compose", "description": "Define and run multi-container applications" }
+  ]
+}
