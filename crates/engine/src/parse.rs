@@ -87,6 +87,15 @@ pub fn parse_line(buffer: &str, cursor: usize) -> ParsedLine {
     }
 }
 
+fn looks_like_path_word(text: &str) -> bool {
+    text.starts_with('/')
+        || text.starts_with("~/")
+        || text.starts_with("./")
+        || text.starts_with("../")
+        || text == "~"
+        || text.contains('/')
+}
+
 fn classify(
     words: &[WordSpan],
     word_index: usize,
@@ -98,6 +107,12 @@ fn classify(
     }
 
     if word_index == 0 {
+        if words
+            .first()
+            .is_some_and(|w| looks_like_path_word(&w.text))
+        {
+            return CompletionContext::Path;
+        }
         if ends_with_space && words.len() == 1 {
             return CompletionContext::Subcommand;
         }
@@ -276,6 +291,19 @@ mod tests {
         let p = parse_line("git remote ", 11);
         assert_eq!(p.context, CompletionContext::Subcommand);
         assert_eq!(p.word_index, 2);
+    }
+
+    #[test]
+    fn tilde_path_at_line_start_is_path() {
+        let p = parse_line("~/Doc", 4);
+        assert_eq!(p.context, CompletionContext::Path);
+        assert_eq!(p.prefix, "~/Do");
+    }
+
+    #[test]
+    fn tilde_slash_at_line_start_is_path() {
+        let p = parse_line("~/", 2);
+        assert_eq!(p.context, CompletionContext::Path);
     }
 
     #[test]

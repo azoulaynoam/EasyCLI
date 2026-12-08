@@ -29,14 +29,32 @@ export PATH="$BIN_DIR:$PATH"
 PLUGIN="$SHARE_DIR/easycli.zsh"
 "$BIN_DIR/easycli" install --plugin "$PLUGIN"
 
+CFG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/easycli"
+mkdir -p "$CFG_DIR"
+VERSION="$(awk '/^\[workspace\.package\]/{p=1;next} p&&/^version/{gsub(/.*"|".*/,"");print;exit}' "$ROOT/Cargo.toml")"
+COMMIT="$(cd "$ROOT" && git rev-parse HEAD 2>/dev/null || true)"
+{
+  echo "EASYCLI_SOURCE_ROOT=$ROOT"
+  echo "EASYCLI_REPO=https://github.com/azoulaynoam/EasyCLI.git"
+  echo "EASYCLI_BRANCH=main"
+  echo "EASYCLI_REMOTE_RAW=https://raw.githubusercontent.com/azoulaynoam/EasyCLI/main"
+  echo "EASYCLI_PLUGIN=$PLUGIN"
+  echo "EASYCLI_BIN=$BIN_DIR/easycli"
+  echo "EASYCLI_INSTALLED_VERSION=${VERSION:-unknown}"
+  echo "EASYCLI_INSTALLED_COMMIT=${COMMIT:-}"
+} > "$CFG_DIR/install.env"
+
 if [[ "$(uname -s)" == Darwin ]] && command -v swift &>/dev/null; then
   echo "Building macOS menu bar helper..."
   if "$ROOT/macos/build-menubar.sh"; then
     MENUBAR_APP="$ROOT/macos/EasyCLIMenubar.app"
     APP_DEST="$HOME/Applications/EasyCLI.app"
     mkdir -p "$HOME/Applications"
+  # Quit the old helper so macOS does not keep running a replaced bundle.
+    pkill -x EasyCLIMenubar 2>/dev/null || true
     rm -rf "$APP_DEST"
     cp -R "$MENUBAR_APP" "$APP_DEST"
+    open "$APP_DEST" 2>/dev/null || true
     echo "Menu bar app: $APP_DEST"
     echo "Open it once (or add Login Items) for the top-bar toggle."
   else

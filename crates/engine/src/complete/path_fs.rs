@@ -3,6 +3,7 @@ use std::path::{Path, PathBuf};
 use easycli_protocol::{SuggestionItem, SuggestionKind};
 
 use crate::parse::ParsedLine;
+use crate::settings;
 
 pub fn complete_paths(parsed: &ParsedLine, cwd: &Path) -> Vec<SuggestionItem> {
     let raw = if parsed.ends_with_space {
@@ -12,6 +13,7 @@ pub fn complete_paths(parsed: &ParsedLine, cwd: &Path) -> Vec<SuggestionItem> {
     };
 
     let (dir, prefix) = resolve_partial_path(cwd, &raw);
+    let user_prefix = user_visible_dir_prefix(&raw);
     let show_dots = raw.contains('.');
 
     let Ok(read_dir) = std::fs::read_dir(&dir) else {
@@ -24,11 +26,11 @@ pub fn complete_paths(parsed: &ParsedLine, cwd: &Path) -> Vec<SuggestionItem> {
         if !show_dots && name.starts_with('.') {
             continue;
         }
-        if !prefix.is_empty() && !name.starts_with(&prefix) {
+        if !settings::prefix_matches(&name, &prefix) {
             continue;
         }
         let is_dir = entry.file_type().map(|t| t.is_dir()).unwrap_or(false);
-        let mut insert = name.clone();
+        let mut insert = format!("{user_prefix}{name}");
         if is_dir {
             insert.push('/');
         }
@@ -39,7 +41,7 @@ pub fn complete_paths(parsed: &ParsedLine, cwd: &Path) -> Vec<SuggestionItem> {
         };
         let needs_quote = name.contains(' ');
         let insert = if needs_quote {
-            format!("\"{name}\"")
+            format!("{user_prefix}\"{name}\"")
         } else {
             insert
         };
@@ -83,4 +85,35 @@ fn resolve_partial_path(cwd: &Path, raw: &str) -> (PathBuf, String) {
         .unwrap_or(raw)
         .to_string();
     (parent.to_path_buf(), file_prefix)
+}
+
+/// Directory portion of the path as typed by the user (e.g. `~/` for `~/Doc`).
+fn user_visible_dir_prefix(raw: &str) -> String {
+    if raw.is_empty() {
+        return String::new();
+    }
+    if raw.ends_with('/') {
+        return raw.to_string();
+    }
+    if raw == "~" {
+        return "~/".to_string();
+    }
+    raw.rfind('/')
+        .map(|i| raw[..=i].to_string())
+        .unwrap_or_default()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::user_visible_dir_prefix;
+
+    #[test]
+    fn user_visible_dir_prefix_keeps_tilde_and_parent_segments() {
+        assert_eq!(user_visible_dir_prefix("~/Doc"), "~/");
+        assert_eq!(user_visible_dir_prefix("~/"), "~/");
+        assert_eq!(user_visible_dir_prefix("~"), "~/");
+        assert_eq!(user_visible_dir_prefix("/usr/loc"), "/usr/");
+        assert_eq!(user_visible_dir_prefix("src/lib"), "src/");
+        assert_eq!(user_visible_dir_prefix("file"), "");
+    }
 }

@@ -192,14 +192,17 @@ _easycli_paint() {
 }
 
 _easycli_refresh() {
+  # Pass `force` as the first argument to skip the input-settled guard (Tab insert).
+  local -i force=0
+  [[ "$1" == force ]] && force=1
   if ! _easycli_enabled; then
     _easycli_reset_display
     return 0
   fi
   # Only on a normal command line, and only once input has settled: while
   # more keys are already waiting (paste, fast typing) a lookup is wasted.
-  [[ "$CONTEXT" == (start|cont) ]] || return 0
-  (( PENDING > 0 || ${KEYS_QUEUED_COUNT:-0} > 0 )) && return 0
+  [[ "$CONTEXT" == (start|cont|viins) ]] || return 0
+  (( force )) || (( PENDING > 0 || ${KEYS_QUEUED_COUNT:-0} > 0 )) && return 0
   if [[ -z "$BUFFER" ]]; then
     _easycli_reset_display
     return 0
@@ -224,7 +227,15 @@ _easycli_insert_selection() {
   # Offsets are 0-based character positions; zsh subscripts are 1-based.
   BUFFER="${BUFFER[1,start]}${ins}${BUFFER[end+1,-1]}"
   CURSOR=$(( start + ${#ins} ))
-  _easycli_reset_display
+  # Re-query immediately so nested path segments (e.g. ~/Documents/…) keep
+  # suggesting the next directory level after Tab.
+  _easycli_reset_state
+  if (( EASYCLI_PAINTED )); then
+    EASYCLI_PAINTED=0
+    zle -M ""
+  fi
+  zle -R
+  _easycli_refresh force
 }
 
 # --- keys -------------------------------------------------------------------

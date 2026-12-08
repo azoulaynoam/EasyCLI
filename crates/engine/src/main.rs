@@ -5,6 +5,7 @@ mod ipc;
 mod parse;
 mod paths;
 mod settings;
+mod update;
 
 use clap::{Parser, Subcommand};
 use easycli_protocol::CompleteRequest;
@@ -57,6 +58,25 @@ enum Commands {
     Disable,
     /// Flip the on/off state
     Toggle,
+    /// Print whether suggestion matching is case-sensitive
+    CaseStatus,
+    /// Match suggestions with case sensitivity (default)
+    CaseOn,
+    /// Match suggestions without case sensitivity
+    CaseOff,
+    /// Flip case-sensitive matching
+    CaseToggle,
+    /// Check GitHub for a newer version (JSON)
+    UpdateCheck {
+        #[arg(long)]
+        json: bool,
+    },
+    /// Pull the repo and re-run install/install.sh
+    Update {
+        /// Run in background (for the menu bar app)
+        #[arg(long)]
+        detach: bool,
+    },
 }
 
 fn main() {
@@ -130,6 +150,91 @@ fn main() {
         Commands::Toggle => match settings::toggle_enabled() {
             Ok(on) => {
                 println!("{}", if on { "enabled" } else { "disabled" });
+                0
+            }
+            Err(e) => {
+                eprintln!("{e}");
+                1
+            }
+        },
+        Commands::CaseStatus => {
+            println!(
+                "{}",
+                if settings::is_case_sensitive() {
+                    "case-sensitive"
+                } else {
+                    "case-insensitive"
+                }
+            );
+            0
+        }
+        Commands::CaseOn => match settings::set_case_sensitive(true) {
+            Ok(()) => {
+                println!("case-sensitive");
+                0
+            }
+            Err(e) => {
+                eprintln!("{e}");
+                1
+            }
+        },
+        Commands::CaseOff => match settings::set_case_sensitive(false) {
+            Ok(()) => {
+                println!("case-insensitive");
+                0
+            }
+            Err(e) => {
+                eprintln!("{e}");
+                1
+            }
+        },
+        Commands::CaseToggle => match settings::toggle_case_sensitive() {
+            Ok(on) => {
+                println!(
+                    "{}",
+                    if on { "case-sensitive" } else { "case-insensitive" }
+                );
+                0
+            }
+            Err(e) => {
+                eprintln!("{e}");
+                1
+            }
+        },
+        Commands::UpdateCheck { json } => {
+            let status = update::check_update();
+            if json {
+                match serde_json::to_string(&status) {
+                    Ok(s) => {
+                        println!("{s}");
+                        0
+                    }
+                    Err(e) => {
+                        eprintln!("{e}");
+                        1
+                    }
+                }
+            } else if let Some(err) = &status.error {
+                eprintln!("update check failed: {err}");
+                1
+            } else if status.update_available {
+                println!(
+                    "update available (local {} → remote {})",
+                    status.local_version, status.remote_version
+                );
+                0
+            } else {
+                println!("up to date ({})", status.local_version);
+                0
+            }
+        }
+        Commands::Update { detach } => match update::run_update(detach) {
+            Ok(()) => {
+                if detach {
+                    println!("update started in background");
+                } else {
+                    println!("update complete");
+                }
                 0
             }
             Err(e) => {

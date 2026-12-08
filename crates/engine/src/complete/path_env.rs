@@ -5,6 +5,7 @@ use easycli_protocol::{SuggestionItem, SuggestionKind};
 
 use crate::complete::spec::{command_description, SpecRegistry};
 use crate::parse::ParsedLine;
+use crate::settings;
 
 pub fn path_commands(
     parsed: &ParsedLine,
@@ -16,7 +17,7 @@ pub fn path_commands(
     let prefix = &parsed.prefix;
     let mut items: Vec<SuggestionItem> = paths
         .iter()
-        .filter(|name| prefix.is_empty() || name.starts_with(prefix))
+        .filter(|name| settings::prefix_matches(name, prefix))
         .map(|name| SuggestionItem {
             insert: name.clone(),
             label: name.clone(),

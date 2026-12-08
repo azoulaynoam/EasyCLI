@@ -5,6 +5,7 @@ use easycli_protocol::{SuggestionItem, SuggestionKind};
 use serde_json::Value;
 
 use crate::parse::ParsedLine;
+use crate::settings;
 
 /// Scripts, Make targets, and similar project-local names (no JSON specs).
 pub fn suggest(parsed: &ParsedLine, cwd: &Path) -> Vec<SuggestionItem> {
@@ -42,7 +43,7 @@ fn npm_run_scripts(cwd: &Path, parsed: &ParsedLine, prefix: &str) -> Vec<Suggest
     };
     let mut items = Vec::new();
     for (name, cmd) in scripts {
-        if !prefix.is_empty() && !name.starts_with(prefix) {
+        if !settings::prefix_matches(name, prefix) {
             continue;
         }
         let desc = cmd.as_str().map(String::from);
@@ -77,7 +78,7 @@ fn makefile_targets(cwd: &Path, prefix: &str) -> Vec<SuggestionItem> {
                     if t.starts_with('.') {
                         continue;
                     }
-                    if !prefix.is_empty() && !t.starts_with(prefix) {
+                    if !settings::prefix_matches(t, prefix) {
                         continue;
                     }
                     items.push(SuggestionItem {

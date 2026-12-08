@@ -6,6 +6,7 @@ use easycli_protocol::{SuggestionItem, SuggestionKind};
 use serde::Deserialize;
 
 use crate::parse::{CompletionContext, ParsedLine};
+use crate::settings;
 
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -131,7 +132,7 @@ impl SpecRegistry {
 
     fn list_subs(&self, subs: &[SubcommandSpec], prefix: &str) -> Vec<SuggestionItem> {
         subs.iter()
-            .filter(|s| prefix.is_empty() || s.name.starts_with(prefix))
+            .filter(|s| settings::prefix_matches(&s.name, prefix))
             .map(|s| SuggestionItem {
                 insert: s.name.clone(),
                 label: s.name.clone(),
@@ -159,7 +160,7 @@ impl SpecRegistry {
         options
             .into_iter()
             .filter(|o| !used.contains(&o.name))
-            .filter(|o| parsed.prefix.is_empty() || o.name.starts_with(&parsed.prefix))
+            .filter(|o| settings::prefix_matches(&o.name, &parsed.prefix))
             .map(|o| SuggestionItem {
                 insert: o.name.clone(),
                 label: o.name.clone(),
@@ -219,7 +220,7 @@ fn git_branches(cwd: &Path, prefix: &str) -> Vec<SuggestionItem> {
     text.lines()
         .map(str::trim)
         .filter(|l| !l.is_empty())
-        .filter(|l| prefix.is_empty() || l.starts_with(prefix))
+        .filter(|l| settings::prefix_matches(l, prefix))
         .map(|branch| SuggestionItem {
             insert: branch.to_string(),
             label: branch.to_string(),

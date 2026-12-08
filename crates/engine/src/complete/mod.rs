@@ -47,10 +47,16 @@ impl Completer {
                 self.specs.as_ref(),
                 &mut self.path_cache,
             ),
+            CompletionContext::Path => {
+                let mut items = complete_paths(&parsed, cwd);
+                if items.is_empty() {
+                    items = self.post_command_items(&parsed, cwd, &path_env);
+                }
+                items
+            }
             CompletionContext::Subcommand
             | CompletionContext::Option
             | CompletionContext::OptionValue
-            | CompletionContext::Path
             | CompletionContext::Unknown => {
                 let mut items = self.post_command_items(&parsed, cwd, &path_env);
                 if items.is_empty() {

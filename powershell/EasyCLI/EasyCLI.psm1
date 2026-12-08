@@ -187,6 +187,7 @@ function Insert-EasyCliSelection {
     $length = $end - $start
     Clear-EasyCliMenu
     [Microsoft.PowerShell.PSConsoleReadLine]::Replace($start, $length, $insert)
+    Request-EasyCliRefresh
     return $true
 }
 

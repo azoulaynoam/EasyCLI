@@ -61,7 +61,9 @@ The menu closes on its own when the line changes in any other way: moving the cu
 After `./install/install.sh` on macOS (with Xcode Command Line Tools / `swift`), an **EasyCLI** icon appears in the menu bar when you open **Applications → EasyCLI**.
 
 - Click the icon → **Terminal autocomplete** switch to turn suggestions on or off for all zsh sessions.
+- **Open at login** adds EasyCLI to your Login Items (macOS 13+).
 - State is stored in `~/.local/state/easycli/enabled` (same as `easycli enable|disable|toggle`).
+- **Check for updates** / **Update from GitHub** pulls [azoulaynoam/EasyCLI](https://github.com/azoulaynoam/EasyCLI) and re-runs `install/install.sh` (same as `easycli update --detach`).
 
 ## Commands
 
@@ -72,6 +74,9 @@ easycli enable    # turn on (CLI / scripts)
 easycli disable   # turn off
 easycli toggle
 easycli status    # enabled | disabled
+easycli update-check       # compare with github.com/azoulaynoam/EasyCLI
+easycli update-check --json
+easycli update             # git pull + ./install/install.sh
 easycli query --buffer "git che" --cursor 7
 easycli complete --buffer "git " --cursor 4
 ```

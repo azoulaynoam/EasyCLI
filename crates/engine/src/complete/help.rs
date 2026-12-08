@@ -6,6 +6,7 @@ use std::time::{Duration, Instant};
 use easycli_protocol::{SuggestionItem, SuggestionKind};
 
 use crate::parse::{CompletionContext, ParsedLine};
+use crate::settings;
 
 #[derive(Clone)]
 struct HelpEntry {
@@ -331,7 +332,7 @@ fn list_subcommands(entry: &HelpEntry, prefix: &str) -> Vec<SuggestionItem> {
     entry
         .subcommands
         .iter()
-        .filter(|(name, _)| prefix.is_empty() || name.starts_with(prefix))
+        .filter(|(name, _)| settings::prefix_matches(name, prefix))
         .map(|(name, desc)| SuggestionItem {
             insert: name.clone(),
             label: name.clone(),
@@ -352,7 +353,7 @@ fn list_options(entry: &HelpEntry, parsed: &ParsedLine) -> Vec<SuggestionItem> {
         .options
         .iter()
         .filter(|(name, _)| !used.contains(name))
-        .filter(|(name, _)| parsed.prefix.is_empty() || name.starts_with(&parsed.prefix))
+        .filter(|(name, _)| settings::prefix_matches(name, &parsed.prefix))
         .map(|(name, desc)| SuggestionItem {
             insert: name.clone(),
             label: name.clone(),
@@ -393,7 +394,7 @@ pub fn git_branches(cwd: &Path, prefix: &str) -> Vec<SuggestionItem> {
     text.lines()
         .map(str::trim)
         .filter(|l| !l.is_empty())
-        .filter(|l| prefix.is_empty() || l.starts_with(prefix))
+        .filter(|l| settings::prefix_matches(l, prefix))
         .map(|branch| SuggestionItem {
             insert: branch.to_string(),
             label: branch.to_string(),

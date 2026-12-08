@@ -4,14 +4,53 @@ import SwiftUI
 @MainActor
 final class AutocompleteController: ObservableObject {
     @Published var isEnabled: Bool
+    @Published var isCaseSensitive: Bool
+    @Published var openAtLogin: Bool
+    @Published var launchAtLoginError: String?
+    @Published var installedVersion: String = "—"
+    @Published var remoteVersion: String = ""
+    @Published var updateAvailable = false
+    @Published var updateChecking = false
+    @Published var updateInProgress = false
+    @Published var updateMessage: String?
     private var pollTimer: Timer?
 
     init() {
         isEnabled = EnabledStore.read()
+        isCaseSensitive = CaseSensitiveStore.read()
+        openAtLogin = LaunchAtLogin.isEnabled
         pollTimer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
             Task { @MainActor in
                 self?.syncFromDisk()
             }
+        }
+        Task { await checkForUpdates() }
+    }
+
+    func checkForUpdates() async {
+        updateChecking = true
+        updateMessage = nil
+        defer { updateChecking = false }
+        guard let status = await UpdateChecker.check() else {
+            updateMessage = "Could not check for updates."
+            return
+        }
+        installedVersion = status.localVersion
+        remoteVersion = status.remoteVersion
+        updateAvailable = status.updateAvailable
+        if let err = status.error {
+            updateMessage = err
+        }
+    }
+
+    func installUpdate() {
+        guard !updateInProgress else { return }
+        updateInProgress = true
+        updateMessage = "Updating… The menu bar icon will reappear when finished."
+        let ok = UpdateChecker.startDetachedUpdate()
+        if !ok {
+            updateInProgress = false
+            updateMessage = "Could not start update."
         }
     }
 
@@ -20,14 +59,39 @@ final class AutocompleteController: ObservableObject {
         EnabledStore.write(on)
     }
 
+    func setCaseSensitive(_ on: Bool) {
+        isCaseSensitive = on
+        CaseSensitiveStore.write(on)
+    }
+
+    func setOpenAtLogin(_ on: Bool) {
+        launchAtLoginError = nil
+        do {
+            try LaunchAtLogin.setEnabled(on)
+            openAtLogin = LaunchAtLogin.isEnabled
+        } catch {
+            openAtLogin = LaunchAtLogin.isEnabled
+            launchAtLoginError =
+                "Could not change login item. Install EasyCLI to Applications and try again."
+        }
+    }
+
     func toggle() {
         setEnabled(!isEnabled)
     }
 
     func syncFromDisk() {
-        let disk = EnabledStore.read()
-        if disk != isEnabled {
-            isEnabled = disk
+        let diskEnabled = EnabledStore.read()
+        if diskEnabled != isEnabled {
+            isEnabled = diskEnabled
+        }
+        let diskCase = CaseSensitiveStore.read()
+        if diskCase != isCaseSensitive {
+            isCaseSensitive = diskCase
+        }
+        let login = LaunchAtLogin.isEnabled
+        if login != openAtLogin {
+            openAtLogin = login
         }
     }
 }
@@ -56,6 +120,31 @@ struct EasyCLIMenubarApp: App {
                 )
                 .toggleStyle(.switch)
 
+                Toggle(
+                    "Case-sensitive matching",
+                    isOn: Binding(
+                        get: { controller.isCaseSensitive },
+                        set: { controller.setCaseSensitive($0) }
+                    )
+                )
+                .toggleStyle(.switch)
+
+                Toggle(
+                    "Open at login",
+                    isOn: Binding(
+                        get: { controller.openAtLogin },
+                        set: { controller.setOpenAtLogin($0) }
+                    )
+                )
+                .toggleStyle(.switch)
+
+                if let err = controller.launchAtLoginError {
+                    Text(err)
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+
                 Text(
                     controller.isEnabled
                         ? "Suggestions show while you type in zsh."
@@ -64,6 +153,37 @@ struct EasyCLIMenubarApp: App {
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
+
+                Divider()
+
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Version \(controller.installedVersion)")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    if controller.updateChecking {
+                        Text("Checking for updates…")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    } else if controller.updateAvailable {
+                        Text("Update available: \(controller.remoteVersion)")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                        Button("Update from GitHub") {
+                            controller.installUpdate()
+                        }
+                        .disabled(controller.updateInProgress)
+                    } else {
+                        Button("Check for updates") {
+                            Task { await controller.checkForUpdates() }
+                        }
+                    }
+                    if let msg = controller.updateMessage {
+                        Text(msg)
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
 
                 Divider()
 
