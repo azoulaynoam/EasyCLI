@@ -20,6 +20,7 @@ typeset -g EASYCLI_REPLACE_END=0
 # Buffer and cursor the open menu was computed for. The menu only acts on
 # keys while the line still matches; any other edit makes it stale.
 typeset -g EASYCLI_MENU_KEY=""
+typeset -g EASYCLI_DEFER_REFRESH=0
 typeset -g EASYCLI_SOCKET="${EASYCLI_STATE_DIR}/engine.sock"
 # Widgets the keys we take over were bound to before, by key sequence.
 typeset -gA EASYCLI_ORIG_KEYS
@@ -191,6 +192,20 @@ _easycli_paint() {
   zle -M -- "${(F)rows}"
 }
 
+# True when the path under the cursor ends with `/` (directory just completed).
+_easycli_path_dir_ready() {
+  (( CURSOR >= 1 )) || return 1
+  [[ "${BUFFER[1,CURSOR]}" == */ ]]
+}
+
+_easycli_post_edit_refresh() {
+  if _easycli_path_dir_ready; then
+    _easycli_refresh force
+  else
+    _easycli_refresh
+  fi
+}
+
 _easycli_refresh() {
   # Pass `force` as the first argument to skip the input-settled guard (Tab insert).
   local -i force=0
@@ -227,19 +242,14 @@ _easycli_insert_selection() {
   # Offsets are 0-based character positions; zsh subscripts are 1-based.
   BUFFER="${BUFFER[1,start]}${ins}${BUFFER[end+1,-1]}"
   CURSOR=$(( start + ${#ins} ))
-  # Re-query immediately so nested path segments (e.g. ~/Documents/…) keep
-  # suggesting the next directory level after Tab.
+  # Nested path menus are refreshed on the next line-pre-redraw (see below).
   _easycli_reset_state
   if (( EASYCLI_PAINTED )); then
     EASYCLI_PAINTED=0
     zle -M ""
   fi
+  EASYCLI_DEFER_REFRESH=1
   zle -R
-  # Run after this widget returns so the updated BUFFER is visible before paint.
-  zle -a _easycli_refresh_after_insert
-}
-
-_easycli_refresh_after_insert() {
   _easycli_refresh force
 }
 
@@ -306,7 +316,6 @@ _easycli_clear_before_leave() {
 }
 
 zle -N _easycli_expand_or_complete
-zle -N _easycli_refresh_after_insert
 zle -N _easycli_menu_down
 zle -N _easycli_menu_up
 zle -N _easycli_dismiss
@@ -354,7 +363,7 @@ _easycli_wrap_widget() {
   esac
   case "$kind" in
     refresh)
-      eval "_easycli_wrapped_$id() { zle $target; local rc=\$?; _easycli_refresh; return \$rc }"
+      eval "_easycli_wrapped_$id() { zle $target; local rc=\$?; _easycli_post_edit_refresh; return \$rc }"
       ;;
     leave)
       eval "_easycli_wrapped_$id() { _easycli_clear_before_leave; zle $target }"
@@ -381,6 +390,10 @@ _easycli_wrap_widget() {
 _easycli_pre_redraw() {
   if (( EASYCLI_MENU_OPEN )) && [[ "$EASYCLI_MENU_KEY" != "${BUFFER}|${CURSOR}" ]]; then
     _easycli_reset_display
+  fi
+  if (( EASYCLI_DEFER_REFRESH )); then
+    EASYCLI_DEFER_REFRESH=0
+    _easycli_refresh force
   fi
   return 0
 }
