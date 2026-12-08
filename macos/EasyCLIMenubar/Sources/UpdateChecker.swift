@@ -21,6 +21,13 @@ struct UpdateStatus: Decodable {
     }
 }
 
+struct UpdateCheckResult {
+    var status: UpdateStatus?
+    var installedVersion: String
+    var usesHomebrew: Bool
+    var homebrewHint: String?
+}
+
 enum UpdateChecker {
     static var updateLockURL: URL {
         FileManager.default.homeDirectoryForCurrentUser
@@ -44,29 +51,86 @@ enum UpdateChecker {
         return false
     }
 
-    static func easycliBinary() -> String {
-        let home = FileManager.default.homeDirectoryForCurrentUser
-        let local = home.appendingPathComponent(".local/bin/easycli").path
-        if FileManager.default.isExecutableFile(atPath: local) {
-            return local
+    static func easycliBinary() -> String? {
+        let home = FileManager.default.homeDirectoryForCurrentUser.path
+        let candidates = [
+            "\(home)/.local/bin/easycli",
+            "/opt/homebrew/bin/easycli",
+            "/usr/local/bin/easycli",
+        ]
+        for path in candidates where FileManager.default.isExecutableFile(atPath: path) {
+            return path
         }
-        return "/usr/local/bin/easycli"
+        return nil
     }
 
-    static func check() async -> UpdateStatus? {
-        await runJSON(arguments: ["update-check", "--json"])
+    static func isHomebrewBinary(_ path: String) -> Bool {
+        path.contains("/opt/homebrew/") || path.contains("/homebrew/Cellar/easycli")
+    }
+
+    static func supportsInAppUpdate(binary: String) -> Bool {
+        let proc = Process()
+        proc.executableURL = URL(fileURLWithPath: binary)
+        proc.arguments = ["update-check", "--json"]
+        let pipe = Pipe()
+        proc.standardOutput = pipe
+        proc.standardError = FileHandle.nullDevice
+        do {
+            try proc.run()
+        } catch {
+            return false
+        }
+        proc.waitUntilExit()
+        return proc.terminationStatus == 0
+    }
+
+    static func check() async -> UpdateCheckResult {
+        guard let bin = easycliBinary() else {
+            return UpdateCheckResult(
+                status: nil,
+                installedVersion: "—",
+                usesHomebrew: false,
+                homebrewHint: "easycli not found on PATH."
+            )
+        }
+
+        let version = await versionFromDoctor(binary: bin) ?? "—"
+        let homebrew = isHomebrewBinary(bin)
+
+        if homebrew && !supportsInAppUpdate(binary: bin) {
+            return UpdateCheckResult(
+                status: nil,
+                installedVersion: version,
+                usesHomebrew: true,
+                homebrewHint: "Run in Terminal: brew upgrade easycli"
+            )
+        }
+
+        if let status = await runJSON(binary: bin, arguments: ["update-check", "--json"]) {
+            return UpdateCheckResult(
+                status: status,
+                installedVersion: status.localVersion,
+                usesHomebrew: homebrew,
+                homebrewHint: homebrew ? "Or: brew upgrade easycli" : nil
+            )
+        }
+
+        return UpdateCheckResult(
+            status: nil,
+            installedVersion: version,
+            usesHomebrew: homebrew,
+            homebrewHint: homebrew
+                ? "Run in Terminal: brew upgrade easycli"
+                : "Could not check for updates."
+        )
     }
 
     static func startDetachedUpdate() -> Bool {
-        let bin = easycliBinary()
-        guard FileManager.default.isExecutableFile(atPath: bin) else { return false }
+        guard let bin = easycliBinary(), supportsInAppUpdate(binary: bin) else { return false }
         let proc = Process()
         proc.executableURL = URL(fileURLWithPath: bin)
         proc.arguments = ["update", "--detach"]
-        var env = ProcessInfo.processInfo.environment
-        let home = FileManager.default.homeDirectoryForCurrentUser.path
-        env["PATH"] = "\(home)/.local/bin:\(home)/.cargo/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
-        proc.environment = env
+        proc.environment = augmentedEnvironment()
         proc.standardOutput = FileHandle.nullDevice
         proc.standardError = FileHandle.nullDevice
         do {
@@ -77,19 +141,53 @@ enum UpdateChecker {
         }
     }
 
-    private static func runJSON(arguments: [String]) async -> UpdateStatus? {
-        let bin = easycliBinary()
-        guard FileManager.default.isExecutableFile(atPath: bin) else { return nil }
+    private static func augmentedEnvironment() -> [String: String] {
+        var env = ProcessInfo.processInfo.environment
+        let home = FileManager.default.homeDirectoryForCurrentUser.path
+        env["PATH"] =
+            "\(home)/.local/bin:\(home)/.cargo/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
+        return env
+    }
 
-        return await withCheckedContinuation { continuation in
+    private static func versionFromDoctor(binary: String) async -> String? {
+        await withCheckedContinuation { continuation in
             DispatchQueue.global(qos: .utility).async {
                 let proc = Process()
-                proc.executableURL = URL(fileURLWithPath: bin)
+                proc.executableURL = URL(fileURLWithPath: binary)
+                proc.arguments = ["doctor"]
+                proc.environment = augmentedEnvironment()
+                let pipe = Pipe()
+                proc.standardOutput = pipe
+                proc.standardError = FileHandle.nullDevice
+                do {
+                    try proc.run()
+                } catch {
+                    continuation.resume(returning: nil)
+                    return
+                }
+                let data = pipe.fileHandleForReading.readDataToEndOfFile()
+                proc.waitUntilExit()
+                let text = String(data: data, encoding: .utf8) ?? ""
+                for line in text.split(separator: "\n") {
+                    if line.contains("version:") {
+                        let part = line.split(separator: ":").last?
+                            .trimmingCharacters(in: .whitespaces) ?? ""
+                        continuation.resume(returning: part.isEmpty ? nil : String(part))
+                        return
+                    }
+                }
+                continuation.resume(returning: nil)
+            }
+        }
+    }
+
+    private static func runJSON(binary: String, arguments: [String]) async -> UpdateStatus? {
+        await withCheckedContinuation { continuation in
+            DispatchQueue.global(qos: .utility).async {
+                let proc = Process()
+                proc.executableURL = URL(fileURLWithPath: binary)
                 proc.arguments = arguments
-                var env = ProcessInfo.processInfo.environment
-                let home = FileManager.default.homeDirectoryForCurrentUser.path
-                env["PATH"] = "\(home)/.local/bin:\(home)/.cargo/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
-                proc.environment = env
+                proc.environment = augmentedEnvironment()
                 let pipe = Pipe()
                 proc.standardOutput = pipe
                 proc.standardError = FileHandle.nullDevice

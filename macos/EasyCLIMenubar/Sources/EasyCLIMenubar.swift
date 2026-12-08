@@ -13,6 +13,7 @@ final class AutocompleteController: ObservableObject {
     @Published var updateChecking = false
     @Published var updateInProgress = false
     @Published var updateMessage: String?
+    @Published var usesHomebrewUpdates = false
     private var pollTimer: Timer?
 
     init() {
@@ -37,26 +38,32 @@ final class AutocompleteController: ObservableObject {
             updateMessage = nil
         }
         defer { updateChecking = false }
-        guard let status = await UpdateChecker.check() else {
-            updateMessage = "Could not check for updates."
-            return
-        }
-        installedVersion = status.localVersion
-        remoteVersion = status.remoteVersion
-        updateAvailable = status.updateAvailable
-        if let err = status.error {
-            updateMessage = err
+        let result = await UpdateChecker.check()
+        installedVersion = result.installedVersion
+        usesHomebrewUpdates = result.usesHomebrew
+        if let status = result.status {
+            remoteVersion = status.remoteVersion
+            updateAvailable = status.updateAvailable
+            if let err = status.error {
+                updateMessage = err
+            } else {
+                updateMessage = result.homebrewHint
+            }
+        } else {
+            remoteVersion = ""
+            updateAvailable = false
+            updateMessage = result.homebrewHint
         }
     }
 
     func installUpdate() {
-        guard !updateInProgress else { return }
+        guard !updateInProgress, !usesHomebrewUpdates else { return }
         updateInProgress = true
         updateMessage = "Updating… The menu bar icon will reappear when finished."
         let ok = UpdateChecker.startDetachedUpdate()
         if !ok {
             updateInProgress = false
-            updateMessage = "Could not start update."
+            updateMessage = "Could not start update. Try brew upgrade easycli."
         }
     }
 
@@ -191,6 +198,13 @@ struct EasyCLIMenubarApp: App {
                         Text("Updating…")
                             .font(.caption)
                             .foregroundStyle(.secondary)
+                    } else if controller.usesHomebrewUpdates {
+                        Text("Installed with Homebrew")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                        Button("Check for updates") {
+                            Task { await controller.checkForUpdates() }
+                        }
                     } else if controller.updateAvailable {
                         Text("Update available: \(controller.remoteVersion)")
                             .font(.caption)

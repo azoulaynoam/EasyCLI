@@ -136,17 +136,77 @@ fn classify(
         }
     }
 
-    if subcommand_position(words, word_index, ends_with_space, current) {
-        return CompletionContext::Subcommand;
+    if is_path_argument_slot(words, word_index, ends_with_space, current) {
+        return CompletionContext::Path;
     }
 
     if let Some(w) = current {
-        if w.text.contains('/') || w.text.starts_with('~') || w.text.starts_with('.') {
+        if looks_like_path_word(&w.text) {
             return CompletionContext::Path;
         }
     }
 
+    if subcommand_position(words, word_index, ends_with_space, current) {
+        return CompletionContext::Subcommand;
+    }
+
     CompletionContext::Path
+}
+
+/// True when completing a filesystem path for commands like `cd` / `ls`.
+fn is_path_argument_slot(
+    words: &[WordSpan],
+    word_index: usize,
+    ends_with_space: bool,
+    current: Option<&WordSpan>,
+) -> bool {
+    let Some(root) = words.first() else {
+        return false;
+    };
+    if word_index == 0 || !path_style_command(&root.text) {
+        return false;
+    }
+    if words.iter().skip(1).take(word_index.saturating_sub(1)).any(|w| w.text.starts_with('-')) {
+        return false;
+    }
+    if let Some(w) = current {
+        return !w.text.starts_with('-');
+    }
+    ends_with_space && word_index >= 1
+}
+
+fn path_style_command(name: &str) -> bool {
+    matches!(
+        name,
+        "cd"
+            | "ls"
+            | "ll"
+            | "la"
+            | "cp"
+            | "mv"
+            | "rm"
+            | "rmdir"
+            | "mkdir"
+            | "open"
+            | "cat"
+            | "head"
+            | "tail"
+            | "less"
+            | "more"
+            | "stat"
+            | "file"
+            | "chmod"
+            | "chown"
+            | "touch"
+            | "ln"
+            | "du"
+            | "find"
+            | "tar"
+            | "zip"
+            | "unzip"
+            | "source"
+            | "."
+    )
 }
 
 /// True when the word being completed could still be a subcommand: it comes
@@ -303,6 +363,19 @@ mod tests {
     #[test]
     fn tilde_slash_at_line_start_is_path() {
         let p = parse_line("~/", 2);
+        assert_eq!(p.context, CompletionContext::Path);
+    }
+
+    #[test]
+    fn cd_relative_path_is_path_not_subcommand() {
+        let buf = "cd Applications/";
+        let p = parse_line(buf, buf.len());
+        assert_eq!(p.context, CompletionContext::Path);
+    }
+
+    #[test]
+    fn cd_space_after_command_is_path_slot() {
+        let p = parse_line("cd ", 3);
         assert_eq!(p.context, CompletionContext::Path);
     }
 
