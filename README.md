@@ -15,6 +15,18 @@ In-terminal CLI autocomplete for **zsh** (MVP). Suggests commands, subcommands, 
 
 ## Install
 
+### Homebrew (macOS / Linux)
+
+```bash
+brew tap azoulaynoam/easycli
+brew install cli-autocomplete
+cli-autocomplete install --plugin "$(brew --prefix)/share/cli-autocomplete/cli-autocomplete.zsh"
+```
+
+Restart zsh or `source ~/.zshrc`.
+
+### From source
+
 ```bash
 ./install/install.sh
 ```
