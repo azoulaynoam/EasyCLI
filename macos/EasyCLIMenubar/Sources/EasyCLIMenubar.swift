@@ -24,12 +24,18 @@ final class AutocompleteController: ObservableObject {
                 self?.syncFromDisk()
             }
         }
+        syncUpdateProgress()
         Task { await checkForUpdates() }
     }
 
     func checkForUpdates() async {
+        if updateInProgress && UpdateChecker.isUpdateInProgress() {
+            return
+        }
         updateChecking = true
-        updateMessage = nil
+        if !updateInProgress {
+            updateMessage = nil
+        }
         defer { updateChecking = false }
         guard let status = await UpdateChecker.check() else {
             updateMessage = "Could not check for updates."
@@ -92,6 +98,23 @@ final class AutocompleteController: ObservableObject {
         let login = LaunchAtLogin.isEnabled
         if login != openAtLogin {
             openAtLogin = login
+        }
+        syncUpdateProgress()
+    }
+
+    private func syncUpdateProgress() {
+        let running = UpdateChecker.isUpdateInProgress()
+        if running {
+            if !updateInProgress {
+                updateInProgress = true
+                updateMessage = "Updating… The menu bar icon will reappear when finished."
+            }
+            return
+        }
+        if updateInProgress {
+            updateInProgress = false
+            updateMessage = nil
+            Task { await checkForUpdates() }
         }
     }
 }
@@ -164,6 +187,10 @@ struct EasyCLIMenubarApp: App {
                         Text("Checking for updates…")
                             .font(.caption)
                             .foregroundStyle(.secondary)
+                    } else if controller.updateInProgress {
+                        Text("Updating…")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
                     } else if controller.updateAvailable {
                         Text("Update available: \(controller.remoteVersion)")
                             .font(.caption)
@@ -171,8 +198,10 @@ struct EasyCLIMenubarApp: App {
                         Button("Update from GitHub") {
                             controller.installUpdate()
                         }
-                        .disabled(controller.updateInProgress)
                     } else {
+                        Text("Up to date")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
                         Button("Check for updates") {
                             Task { await controller.checkForUpdates() }
                         }

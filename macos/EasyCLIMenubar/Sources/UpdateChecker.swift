@@ -1,3 +1,4 @@
+import Darwin
 import Foundation
 
 struct UpdateStatus: Decodable {
@@ -21,6 +22,28 @@ struct UpdateStatus: Decodable {
 }
 
 enum UpdateChecker {
+    static var updateLockURL: URL {
+        FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent(".local/share/easycli/updating")
+    }
+
+    /// True while `easycli update --detach` is running.
+    static func isUpdateInProgress() -> Bool {
+        let path = updateLockURL.path
+        guard FileManager.default.fileExists(atPath: path),
+              let text = try? String(contentsOf: updateLockURL, encoding: .utf8),
+              let pid = Int32(text.trimmingCharacters(in: .whitespacesAndNewlines))
+        else {
+            try? FileManager.default.removeItem(at: updateLockURL)
+            return false
+        }
+        if kill(pid, 0) == 0 {
+            return true
+        }
+        try? FileManager.default.removeItem(at: updateLockURL)
+        return false
+    }
+
     static func easycliBinary() -> String {
         let home = FileManager.default.homeDirectoryForCurrentUser
         let local = home.appendingPathComponent(".local/bin/easycli").path

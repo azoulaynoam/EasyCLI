@@ -55,9 +55,13 @@ pub fn check_update() -> UpdateStatus {
             Err(e) => (String::new(), None, Some(e.to_string())),
         };
 
-    let update_available = error.is_none()
-        && ((!remote_version.is_empty() && remote_version != local_version)
-            || remote_commit.as_deref() != local_commit.as_deref());
+    let version_newer = !remote_version.is_empty() && remote_version != local_version;
+    let commit_ahead = matches!(
+        (local_commit.as_deref(), remote_commit.as_deref()),
+        (Some(local), Some(remote)) if local != remote
+    );
+    // Ignore remote-only commit when local commit is unknown (avoids 1.0.2 → 1.0.2).
+    let update_available = error.is_none() && (version_newer || commit_ahead);
 
     UpdateStatus {
         local_version,
@@ -117,6 +121,7 @@ fn spawn_detached_update() -> io::Result<()> {
     let _ = fs::create_dir_all(&share);
     let script_path = share.join("run-update.sh");
     let log_path = share.join("update.log");
+    let lock_path = share.join("updating");
     let bin_parent = bin
         .parent()
         .map(|p| p.display().to_string())
@@ -124,6 +129,9 @@ fn spawn_detached_update() -> io::Result<()> {
     let script = format!(
         r#"#!/usr/bin/env bash
 set -uo pipefail
+LOCK="{lock}"
+trap 'rm -f "$LOCK"' EXIT
+printf '%s' "$$" >"$LOCK"
 exec >>"{log}" 2>&1
 echo "=== easycli update $(date) ==="
 source "$HOME/.cargo/env" 2>/dev/null || true
@@ -131,6 +139,7 @@ export PATH="{bin_parent}:$HOME/.local/bin:$HOME/.cargo/bin:/usr/bin:/bin:/usr/s
 "{bin}" update
 "#,
         log = log_path.display(),
+        lock = lock_path.display(),
         bin = bin.display(),
         bin_parent = bin_parent,
     );
