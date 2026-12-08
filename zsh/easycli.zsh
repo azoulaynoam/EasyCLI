@@ -1,11 +1,11 @@
 # CLI In-Terminal Autocomplete — zsh plugin
 #
 # Shows a suggestion menu under the prompt while you type. Suggestions come
-# from the `cli-autocomplete` engine; this file only handles keys and drawing.
+# from the `easycli` engine; this file only handles keys and drawing.
 
-: "${CLI_AC_BIN:=cli-autocomplete}"
+: "${CLI_AC_BIN:=easycli}"
 : "${CLI_AC_MAX_LINES:=8}"
-: "${CLI_AC_STATE_DIR:=${XDG_STATE_HOME:-$HOME/.local/state}/cli-autocomplete}"
+: "${CLI_AC_STATE_DIR:=${XDG_STATE_HOME:-$HOME/.local/state}/easycli}"
 
 typeset -g CLI_AC_MENU_OPEN=0
 typeset -g CLI_AC_PAINTED=0
@@ -21,7 +21,7 @@ typeset -g CLI_AC_MENU_KEY=""
 typeset -g CLI_AC_SOCKET="${CLI_AC_STATE_DIR}/engine.sock"
 # Widgets the keys we take over were bound to before, by key sequence.
 typeset -gA CLI_AC_ORIG_KEYS
-# Shared with the macOS menu bar app (~/.local/state/cli-autocomplete/enabled).
+# Shared with the macOS menu bar app (~/.local/state/easycli/enabled).
 _cli_ac_enabled() {
   [[ -n "${CLI_AC_DISABLE:-}" ]] && return 1
   local f="${CLI_AC_STATE_DIR}/enabled" val

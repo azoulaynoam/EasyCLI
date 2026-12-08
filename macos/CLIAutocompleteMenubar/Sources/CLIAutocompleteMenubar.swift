@@ -40,7 +40,7 @@ struct CLIAutocompleteMenubarApp: App {
         MenuBarExtra {
             VStack(alignment: .leading, spacing: 14) {
                 HStack {
-                    Text("CLI AutoComplete")
+                    Text("EasyCLI")
                         .font(.headline)
                     Spacer()
                     Image(systemName: controller.isEnabled ? "terminal.fill" : "terminal")

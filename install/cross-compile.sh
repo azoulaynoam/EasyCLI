@@ -19,8 +19,8 @@ for t in "${TARGETS[@]}"; do
   cargo build --release -p cli-autocomplete --target "$t"
   ext=""
   [[ "$t" == *windows* ]] && ext=".exe"
-  out="dist/cli-autocomplete-${t}${ext}"
-  cp "target/${t}/release/cli-autocomplete${ext}" "$out"
+  out="dist/easycli-${t}${ext}"
+  cp "target/${t}/release/easycli${ext}" "$out"
   echo "  -> $out"
 done
 

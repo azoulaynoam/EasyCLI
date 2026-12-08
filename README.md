@@ -1,4 +1,4 @@
-# CLI AutoComplete
+# EasyCLI
 
 In-terminal CLI autocomplete for **zsh** (MVP). Suggests commands, subcommands, options, and paths with short descriptions as you type—similar to Kiro/Fig-style menus, rendered inside the terminal.
 
@@ -19,8 +19,8 @@ In-terminal CLI autocomplete for **zsh** (MVP). Suggests commands, subcommands, 
 
 ```bash
 brew tap azoulaynoam/easycli
-brew install cli-autocomplete
-cli-autocomplete install --plugin "$(brew --prefix)/share/cli-autocomplete/cli-autocomplete.zsh"
+brew install easycli
+easycli install --plugin "$(brew --prefix)/share/easycli/easycli.zsh"
 ```
 
 Restart zsh or `source ~/.zshrc`.
@@ -35,8 +35,8 @@ Or manually:
 
 ```bash
 cargo build --release -p cli-autocomplete
-export CLI_AC_BIN="$(pwd)/target/release/cli-autocomplete"
-cli-autocomplete install --plugin "$(pwd)/zsh/cli-autocomplete.zsh"
+export CLI_AC_BIN="$(pwd)/target/release/easycli"
+easycli install --plugin "$(pwd)/zsh/easycli.zsh"
 ```
 
 Add `~/.local/bin` to `PATH` if you used the install script defaults.
@@ -56,29 +56,29 @@ The menu closes on its own when the line changes in any other way: moving the cu
 
 ## macOS menu bar (optional)
 
-After `./install/install.sh` on macOS (with Xcode Command Line Tools / `swift`), a **CLI AutoComplete** icon appears in the menu bar when you open **Applications → CLI AutoComplete**.
+After `./install/install.sh` on macOS (with Xcode Command Line Tools / `swift`), an **EasyCLI** icon appears in the menu bar when you open **Applications → EasyCLI**.
 
 - Click the icon → **Terminal autocomplete** switch to turn suggestions on or off for all zsh sessions.
-- State is stored in `~/.local/state/cli-autocomplete/enabled` (same as `cli-autocomplete enable|disable|toggle`).
+- State is stored in `~/.local/state/easycli/enabled` (same as `easycli enable|disable|toggle`).
 
 ## Commands
 
 ```bash
-cli-autocomplete daemon    # background IPC server
-cli-autocomplete doctor    # diagnostics
-cli-autocomplete enable    # turn on (CLI / scripts)
-cli-autocomplete disable   # turn off
-cli-autocomplete toggle
-cli-autocomplete status    # enabled | disabled
-cli-autocomplete query --buffer "git che" --cursor 7
-cli-autocomplete complete --buffer "git " --cursor 4
+easycli daemon    # background IPC server
+easycli doctor    # diagnostics
+easycli enable    # turn on (CLI / scripts)
+easycli disable   # turn off
+easycli toggle
+easycli status    # enabled | disabled
+easycli query --buffer "git che" --cursor 7
+easycli complete --buffer "git " --cursor 4
 ```
 
 ## Environment
 
 | Variable | Default |
 |----------|---------|
-| `CLI_AC_BIN` | `cli-autocomplete` |
+| `CLI_AC_BIN` | `easycli` |
 | `CLI_AC_MAX_LINES` | `8` |
 | `CLI_AC_NO_DAEMON` | unset (set to skip daemon) |
 

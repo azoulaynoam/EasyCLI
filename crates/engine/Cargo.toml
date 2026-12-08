@@ -6,7 +6,7 @@ license.workspace = true
 description = "In-terminal CLI autocomplete engine and daemon"
 
 [[bin]]
-name = "cli-autocomplete"
+name = "easycli"
 path = "src/main.rs"
 
 [dependencies]

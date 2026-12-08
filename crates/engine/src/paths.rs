@@ -1,12 +1,12 @@
 use std::path::PathBuf;
 
-pub const APP_DIR_NAME: &str = "cli-autocomplete";
+pub const APP_DIR_NAME: &str = "easycli";
 
 #[cfg(unix)]
 pub const SOCKET_FILE: &str = "engine.sock";
 
 #[cfg(windows)]
-pub const PIPE_NAME: &str = r"\\.\pipe\cli-autocomplete";
+pub const PIPE_NAME: &str = r"\\.\pipe\easycli";
 
 pub fn state_dir() -> PathBuf {
     if let Ok(xdg) = std::env::var("XDG_STATE_HOME") {
@@ -77,20 +77,20 @@ pub fn bundled_specs_dir() -> PathBuf {
         if sibling.is_dir() {
             return sibling;
         }
-        // Unix layout: ~/.local/bin/cli-autocomplete → ~/.local/share/...
+        // Unix layout: ~/.local/bin/easycli → ~/.local/share/...
         let share = parent
             .join("..")
             .join("share")
-            .join("cli-autocomplete")
+            .join("easycli")
             .join("specs")
             .join("bundled");
         if share.is_dir() {
             return share;
         }
-        // Windows layout next to the exe: share\cli-autocomplete\specs\bundled
+        // Windows layout next to the exe: share\easycli\specs\bundled
         let win_share = parent
             .join("share")
-            .join("cli-autocomplete")
+            .join("easycli")
             .join("specs")
             .join("bundled");
         if win_share.is_dir() {

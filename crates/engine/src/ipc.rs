@@ -47,7 +47,7 @@ mod platform {
         let sock = socket_path();
         if sock.exists() {
             if UnixStream::connect(&sock).is_ok() {
-                eprintln!("cli-autocomplete daemon already running on {}", sock.display());
+                eprintln!("easycli daemon already running on {}", sock.display());
                 return Ok(());
             }
             let _ = fs::remove_file(&sock);
@@ -56,7 +56,7 @@ mod platform {
         listener.set_nonblocking(false)?;
 
         let completer = Arc::new(Mutex::new(Completer::new()));
-        eprintln!("cli-autocomplete daemon listening on {}", sock.display());
+        eprintln!("easycli daemon listening on {}", sock.display());
 
         for stream in listener.incoming() {
             let stream = match stream {
@@ -135,7 +135,7 @@ mod platform {
         if let Ok(old) = std::fs::read_to_string(&port_file) {
             if let Ok(port) = old.trim().parse::<u16>() {
                 if std::net::TcpStream::connect(format!("127.0.0.1:{port}")).is_ok() {
-                    eprintln!("cli-autocomplete daemon already running on 127.0.0.1:{port}");
+                    eprintln!("easycli daemon already running on 127.0.0.1:{port}");
                     return Ok(());
                 }
             }
@@ -144,7 +144,7 @@ mod platform {
 
         let completer = Arc::new(Mutex::new(Completer::new()));
         eprintln!(
-            "cli-autocomplete daemon listening on 127.0.0.1:{} ({})",
+            "easycli daemon listening on 127.0.0.1:{} ({})",
             addr.port(),
             port_file.display()
         );

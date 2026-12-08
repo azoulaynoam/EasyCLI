@@ -4,7 +4,7 @@ use crate::paths::{socket_path, state_dir};
 use crate::settings;
 
 pub fn run() -> i32 {
-    println!("cli-autocomplete doctor");
+    println!("easycli doctor");
     println!("  version: {}", env!("CARGO_PKG_VERSION"));
     println!("  state dir: {}", state_dir().display());
     #[cfg(unix)]

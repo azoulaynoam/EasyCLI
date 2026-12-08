@@ -3,7 +3,7 @@ import Foundation
 enum EnabledStore {
     static var fileURL: URL {
         FileManager.default.homeDirectoryForCurrentUser
-            .appendingPathComponent(".local/state/cli-autocomplete/enabled")
+            .appendingPathComponent(".local/state/easycli/enabled")
     }
 
     /// Default: enabled when the file does not exist.

@@ -1,7 +1,7 @@
-# CLI AutoComplete — PowerShell adapter (Windows / pwsh on any OS)
+# EasyCLI — PowerShell adapter (Windows / pwsh on any OS)
 # Same Rust engine as the zsh plugin. In-console menu under the prompt.
 
-$script:CliAcBin = if ($env:CLI_AC_BIN) { $env:CLI_AC_BIN } else { 'cli-autocomplete' }
+$script:CliAcBin = if ($env:CLI_AC_BIN) { $env:CLI_AC_BIN } else { 'easycli' }
 $script:CliAcMaxLines = if ($env:CLI_AC_MAX_LINES) { [int]$env:CLI_AC_MAX_LINES } else { 8 }
 $script:CliAcEnabled = $false
 $script:CliAcMenuOpen = $false
@@ -17,11 +17,11 @@ function Get-CliAcBinary {
         return (Get-Command $script:CliAcBin).Source
     }
     $candidates = @(
-        (Join-Path $env:USERPROFILE '.local\bin\cli-autocomplete.exe'),
-        (Join-Path $env:USERPROFILE '.local\bin\cli-autocomplete'),
-        (Join-Path $env:LOCALAPPDATA 'cli-autocomplete\bin\cli-autocomplete.exe'),
-        (Join-Path $PSScriptRoot '..\..\target\release\cli-autocomplete.exe'),
-        (Join-Path $PSScriptRoot '..\..\target\release\cli-autocomplete')
+        (Join-Path $env:USERPROFILE '.local\bin\easycli.exe'),
+        (Join-Path $env:USERPROFILE '.local\bin\easycli'),
+        (Join-Path $env:LOCALAPPDATA 'easycli\bin\easycli.exe'),
+        (Join-Path $PSScriptRoot '..\..\target\release\easycli.exe'),
+        (Join-Path $PSScriptRoot '..\..\target\release\easycli')
     )
     foreach ($c in $candidates) {
         if ($c -and (Test-Path -LiteralPath $c)) { return $c }
@@ -199,7 +199,7 @@ function Enable-CliAutocomplete {
     }
     $bin = Get-CliAcBinary
     if (-not $bin) {
-        Write-Warning 'cli-autocomplete binary not found. Set CLI_AC_BIN or run install.ps1.'
+        Write-Warning 'easycli binary not found. Set CLI_AC_BIN or run install.ps1.'
         return
     }
     $script:CliAcBin = $bin

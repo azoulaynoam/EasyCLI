@@ -4,7 +4,7 @@ use std::path::PathBuf;
 
 use crate::paths::config_dir;
 
-const MARKER: &str = "# cli-autocomplete";
+const MARKER: &str = "# easycli";
 
 pub fn install_zsh(plugin_path: &str) -> Result<(), Box<dyn std::error::Error>> {
     let home = dirs::home_dir().ok_or("no home dir")?;
@@ -27,7 +27,7 @@ pub fn install_zsh(plugin_path: &str) -> Result<(), Box<dyn std::error::Error>> 
         .append(true)
         .open(&zshrc)?;
     file.write_all(line.as_bytes())?;
-    println!("Appended cli-autocomplete to {}", zshrc.display());
+    println!("Appended EasyCLI to {}", zshrc.display());
 
     let cfg = config_dir();
     fs::create_dir_all(&cfg)?;
@@ -44,5 +44,5 @@ pub fn install_zsh(plugin_path: &str) -> Result<(), Box<dyn std::error::Error>> 
 }
 
 pub fn default_plugin_path() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../zsh/cli-autocomplete.zsh")
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../zsh/easycli.zsh")
 }

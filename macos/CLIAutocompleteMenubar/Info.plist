@@ -7,11 +7,11 @@
 	<key>CFBundleExecutable</key>
 	<string>CLIAutocompleteMenubar</string>
 	<key>CFBundleIdentifier</key>
-	<string>com.cli-autocomplete.menubar</string>
+	<string>com.easycli.menubar</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>CLI AutoComplete</string>
+	<string>EasyCLI</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>

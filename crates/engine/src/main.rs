@@ -10,7 +10,7 @@ use clap::{Parser, Subcommand};
 use cli_autocomplete_protocol::CompleteRequest;
 
 #[derive(Parser)]
-#[command(name = "cli-autocomplete", about = "In-terminal CLI autocomplete")]
+#[command(name = "easycli", about = "EasyCLI — in-terminal autocomplete for zsh")]
 struct Cli {
     #[command(subcommand)]
     command: Commands,
