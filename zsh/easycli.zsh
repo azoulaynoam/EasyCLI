@@ -235,6 +235,11 @@ _easycli_insert_selection() {
     zle -M ""
   fi
   zle -R
+  # Run after this widget returns so the updated BUFFER is visible before paint.
+  zle -a _easycli_refresh_after_insert
+}
+
+_easycli_refresh_after_insert() {
   _easycli_refresh force
 }
 
@@ -301,6 +306,7 @@ _easycli_clear_before_leave() {
 }
 
 zle -N _easycli_expand_or_complete
+zle -N _easycli_refresh_after_insert
 zle -N _easycli_menu_down
 zle -N _easycli_menu_up
 zle -N _easycli_dismiss

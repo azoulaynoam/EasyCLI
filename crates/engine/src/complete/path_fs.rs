@@ -62,8 +62,9 @@ fn resolve_partial_path(cwd: &Path, raw: &str) -> (PathBuf, String) {
         dirs::home_dir()
             .map(|h| h.join(rest))
             .unwrap_or_else(|| cwd.join(rest))
-    } else if raw == "~" {
-        dirs::home_dir().unwrap_or_else(|| cwd.to_path_buf())
+    } else if raw == "~" || raw == "~/" {
+        let home = dirs::home_dir().unwrap_or_else(|| cwd.to_path_buf());
+        return (home, String::new());
     } else if raw.starts_with('/') {
         PathBuf::from(raw)
     } else {
@@ -115,5 +116,15 @@ mod tests {
         assert_eq!(user_visible_dir_prefix("/usr/loc"), "/usr/");
         assert_eq!(user_visible_dir_prefix("src/lib"), "src/");
         assert_eq!(user_visible_dir_prefix("file"), "");
+    }
+
+    #[test]
+    fn tilde_alone_lists_home_not_parent_users_dir() {
+        let Some(home) = dirs::home_dir() else {
+            return;
+        };
+        let (dir, prefix) = super::resolve_partial_path(&home, "~");
+        assert_eq!(dir, home);
+        assert!(prefix.is_empty());
     }
 }
