@@ -55,13 +55,13 @@ pub fn check_update() -> UpdateStatus {
             Err(e) => (String::new(), None, Some(e.to_string())),
         };
 
-    let version_newer = !remote_version.is_empty() && remote_version != local_version;
+    let version_behind = remote_version_ahead(&local_version, &remote_version);
     let commit_ahead = matches!(
         (local_commit.as_deref(), remote_commit.as_deref()),
         (Some(local), Some(remote)) if local != remote
     );
-    // Ignore remote-only commit when local commit is unknown (avoids 1.0.2 → 1.0.2).
-    let update_available = error.is_none() && (version_newer || commit_ahead);
+    let update_available = error.is_none()
+        && (version_behind || (!version_behind && local_version == remote_version && commit_ahead));
 
     UpdateStatus {
         local_version,
@@ -306,8 +306,7 @@ fn fetch_remote_info(
     repo: &str,
     branch: &str,
 ) -> io::Result<(String, Option<String>)> {
-    let cargo_url = format!("{remote_raw_base}/Cargo.toml");
-    let cargo_text = curl_get(&cargo_url)?;
+    let cargo_text = fetch_remote_cargo_toml(remote_raw_base, repo, branch)?;
     let remote_version = parse_workspace_version(&cargo_text).unwrap_or_default();
     let remote_commit = fetch_remote_commit_sha(repo, branch);
     Ok((remote_version, remote_commit))
@@ -338,6 +337,78 @@ fn parse_json_sha(json: &str) -> Option<String> {
     } else {
         None
     }
+}
+
+fn fetch_remote_cargo_toml(remote_raw_base: &str, repo: &str, branch: &str) -> io::Result<String> {
+    if let Some(slug) = github_slug(repo) {
+        let api = format!(
+            "https://api.github.com/repos/{slug}/contents/Cargo.toml?ref={branch}"
+        );
+        if let Ok(json) = curl_get(&api) {
+            if let Some(content) = parse_github_content_b64(&json) {
+                return Ok(content);
+            }
+        }
+    }
+    let cargo_url = format!("{remote_raw_base}/Cargo.toml");
+    curl_get(&cargo_url)
+}
+
+fn parse_github_content_b64(json: &str) -> Option<String> {
+    let key = "\"content\":";
+    let i = json.find(key)? + key.len();
+    let rest = json[i..].trim_start();
+    let quote = rest.find('"')? + 1;
+    let end = rest[quote..].find('"')? + quote;
+    let b64: String = rest[quote..end].chars().filter(|c| !c.is_whitespace()).collect();
+    let decoded = base64_decode(&b64)?;
+    String::from_utf8(decoded).ok()
+}
+
+fn base64_decode(b64: &str) -> Option<Vec<u8>> {
+    let mut out = Vec::new();
+    let mut buf: u32 = 0;
+    let mut bits = 0;
+    for c in b64.bytes() {
+        if c == b'=' {
+            break;
+        }
+        let val = base64_val(c)?;
+        buf = (buf << 6) | val;
+        bits += 6;
+        if bits >= 8 {
+            bits -= 8;
+            out.push((buf >> bits) as u8);
+            buf &= (1 << bits) - 1;
+        }
+    }
+    Some(out)
+}
+
+fn base64_val(c: u8) -> Option<u32> {
+    match c {
+        b'A'..=b'Z' => Some((c - b'A') as u32),
+        b'a'..=b'z' => Some((c - b'a' + 26) as u32),
+        b'0'..=b'9' => Some((c - b'0' + 52) as u32),
+        b'+' => Some(62),
+        b'/' => Some(63),
+        _ => None,
+    }
+}
+
+fn remote_version_ahead(local: &str, remote: &str) -> bool {
+    if remote.is_empty() {
+        return false;
+    }
+    parse_version_tuple(remote) > parse_version_tuple(local)
+}
+
+fn parse_version_tuple(v: &str) -> (u64, u64, u64) {
+    let mut parts = v.split('.');
+    let a = parts.next().and_then(|s| s.parse().ok()).unwrap_or(0);
+    let b = parts.next().and_then(|s| s.parse().ok()).unwrap_or(0);
+    let c = parts.next().and_then(|s| s.parse().ok()).unwrap_or(0);
+    (a, b, c)
 }
 
 fn parse_workspace_version(cargo_toml: &str) -> Option<String> {
