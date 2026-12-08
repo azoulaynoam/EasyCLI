@@ -1,13 +1,13 @@
 # EasyCLI
 
-In-terminal CLI autocomplete for **zsh** (MVP). Suggests commands, subcommands, options, and paths with short descriptions as you type—similar to Kiro/Fig-style menus, rendered inside the terminal.
+**EasyCLI** is in-terminal autocomplete for **zsh** (MVP). Suggests commands, subcommands, options, and paths with short descriptions as you type—similar to Kiro/Fig-style menus, rendered inside the terminal.
 
 ## Features
 
 - Commands from `$PATH`
 - Subcommands and flags by running the real binary and parsing `--help` (cached in the daemon)
 - `npm run` / `make` targets from `package.json` and `Makefile` in the current directory
-- Optional JSON overrides via `CLI_AC_SPECS_DIR` (not required)
+- Optional JSON overrides via `EASYCLI_SPECS_DIR` (not required)
 - File and directory completion
 - `git checkout` / `git switch` branch names (via `git branch`)
 - Background **daemon** (Unix socket / Windows TCP) caches `--help` output and `$PATH`; if it is not running the engine still completes in-process
@@ -25,6 +25,8 @@ easycli install --plugin "$(brew --prefix)/share/easycli/easycli.zsh"
 
 Restart zsh or `source ~/.zshrc`.
 
+If you previously installed from source, remove `~/.local/bin/cli-autocomplete` so Homebrew’s `easycli` is not shadowed on `PATH` (or set `EASYCLI_BIN` to the binary you want).
+
 ### From source
 
 ```bash
@@ -34,8 +36,8 @@ Restart zsh or `source ~/.zshrc`.
 Or manually:
 
 ```bash
-cargo build --release -p cli-autocomplete
-export CLI_AC_BIN="$(pwd)/target/release/easycli"
+cargo build --release -p easycli
+export EASYCLI_BIN="$(pwd)/target/release/easycli"
 easycli install --plugin "$(pwd)/zsh/easycli.zsh"
 ```
 
@@ -78,9 +80,9 @@ easycli complete --buffer "git " --cursor 4
 
 | Variable | Default |
 |----------|---------|
-| `CLI_AC_BIN` | `easycli` |
-| `CLI_AC_MAX_LINES` | `8` |
-| `CLI_AC_NO_DAEMON` | unset (set to skip daemon) |
+| `EASYCLI_BIN` | `easycli` |
+| `EASYCLI_MAX_LINES` | `8` |
+| `EASYCLI_NO_DAEMON` | unset (set to skip daemon) |
 
 Requires `python3` or `jq` in zsh for JSON parsing.
 

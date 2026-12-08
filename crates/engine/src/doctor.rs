@@ -29,9 +29,18 @@ pub fn run() -> i32 {
         state_dir().join(settings::ENABLED_FILE).display()
     );
     println!("  completion: dynamic (--help parsing + project files)");
-    match std::env::var("CLI_AC_SPECS_DIR") {
-        Ok(d) if !d.is_empty() => println!("  JSON overrides (CLI_AC_SPECS_DIR): {d}"),
-        _ => println!("  JSON overrides: none (set CLI_AC_SPECS_DIR for custom specs)"),
+    match crate::paths::env_with_legacy("EASYCLI_SPECS_DIR", "CLI_AC_SPECS_DIR") {
+        Some(d) => println!("  JSON overrides (EASYCLI_SPECS_DIR): {d}"),
+        None => println!("  JSON overrides: none (set EASYCLI_SPECS_DIR for custom specs)"),
+    }
+
+    if let Ok(path) = std::env::var("PATH") {
+        let legacy = which_in_path(&path, "cli-autocomplete");
+        let current = which_in_path(&path, "easycli");
+        if legacy.is_some() && current.is_some() && legacy != current {
+            println!("  note: both `easycli` and `cli-autocomplete` are on PATH;");
+            println!("        the first match wins. Remove the old install if needed.");
+        }
     }
 
     let shell = std::env::var("SHELL").unwrap_or_else(|_| "(unknown)".into());
@@ -60,4 +69,17 @@ pub fn run() -> i32 {
     }
 
     0
+}
+
+fn which_in_path(path_var: &str, name: &str) -> Option<String> {
+    for dir in std::env::split_paths(path_var) {
+        #[cfg(windows)]
+        let candidate = dir.join(format!("{name}.exe"));
+        #[cfg(not(windows))]
+        let candidate = dir.join(name);
+        if candidate.is_file() {
+            return Some(candidate.display().to_string());
+        }
+    }
+    None
 }

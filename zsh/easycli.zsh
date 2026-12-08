@@ -1,30 +1,32 @@
-# CLI In-Terminal Autocomplete — zsh plugin
+# EasyCLI — zsh plugin
 #
 # Shows a suggestion menu under the prompt while you type. Suggestions come
 # from the `easycli` engine; this file only handles keys and drawing.
 
-: "${CLI_AC_BIN:=easycli}"
-: "${CLI_AC_MAX_LINES:=8}"
-: "${CLI_AC_STATE_DIR:=${XDG_STATE_HOME:-$HOME/.local/state}/easycli}"
+: "${EASYCLI_BIN:=${CLI_AC_BIN:-easycli}}"
+: "${EASYCLI_MAX_LINES:=${CLI_AC_MAX_LINES:-8}}"
+: "${EASYCLI_STATE_DIR:=${CLI_AC_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/easycli}}"
+[[ -n "${CLI_AC_DISABLE:-}" && -z "${EASYCLI_DISABLE:-}" ]] && EASYCLI_DISABLE=1
+[[ -n "${CLI_AC_NO_DAEMON:-}" && -z "${EASYCLI_NO_DAEMON:-}" ]] && EASYCLI_NO_DAEMON=1
 
-typeset -g CLI_AC_MENU_OPEN=0
-typeset -g CLI_AC_PAINTED=0
-typeset -g CLI_AC_SELECTED=1
-typeset -g -a CLI_AC_LABELS=()
-typeset -g -a CLI_AC_DESCS=()
-typeset -g -a CLI_AC_INSERTS=()
-typeset -g CLI_AC_REPLACE_START=0
-typeset -g CLI_AC_REPLACE_END=0
+typeset -g EASYCLI_MENU_OPEN=0
+typeset -g EASYCLI_PAINTED=0
+typeset -g EASYCLI_SELECTED=1
+typeset -g -a EASYCLI_LABELS=()
+typeset -g -a EASYCLI_DESCS=()
+typeset -g -a EASYCLI_INSERTS=()
+typeset -g EASYCLI_REPLACE_START=0
+typeset -g EASYCLI_REPLACE_END=0
 # Buffer and cursor the open menu was computed for. The menu only acts on
 # keys while the line still matches; any other edit makes it stale.
-typeset -g CLI_AC_MENU_KEY=""
-typeset -g CLI_AC_SOCKET="${CLI_AC_STATE_DIR}/engine.sock"
+typeset -g EASYCLI_MENU_KEY=""
+typeset -g EASYCLI_SOCKET="${EASYCLI_STATE_DIR}/engine.sock"
 # Widgets the keys we take over were bound to before, by key sequence.
-typeset -gA CLI_AC_ORIG_KEYS
+typeset -gA EASYCLI_ORIG_KEYS
 # Shared with the macOS menu bar app (~/.local/state/easycli/enabled).
-_cli_ac_enabled() {
-  [[ -n "${CLI_AC_DISABLE:-}" ]] && return 1
-  local f="${CLI_AC_STATE_DIR}/enabled" val
+_easycli_enabled() {
+  [[ -n "${EASYCLI_DISABLE:-}" ]] && return 1
+  local f="${EASYCLI_STATE_DIR}/enabled" val
   [[ -f "$f" ]] || return 0
   val=$(<"$f")
   val="${val//[$'\t\r\n ']/}"
@@ -35,33 +37,33 @@ _cli_ac_enabled() {
 # The daemon only makes lookups faster (it keeps specs and $PATH cached).
 # Without it the engine answers each query in-process.
 
-_cli_ac_daemon_alive() {
-  [[ -S "$CLI_AC_SOCKET" ]] || return 1
+_easycli_daemon_alive() {
+  [[ -S "$EASYCLI_SOCKET" ]] || return 1
   # The socket file outlives a daemon that was killed or lost to a reboot,
   # so its presence proves nothing: connect to find out.
   zmodload zsh/net/socket 2>/dev/null || return 0
   local REPLY
-  zsocket "$CLI_AC_SOCKET" 2>/dev/null || return 1
+  zsocket "$EASYCLI_SOCKET" 2>/dev/null || return 1
   exec {REPLY}>&-
   return 0
 }
 
-_cli_ac_ensure_daemon() {
-  [[ -n "${CLI_AC_NO_DAEMON:-}" ]] && return 0
-  _cli_ac_daemon_alive && return 0
-  command -v "$CLI_AC_BIN" &>/dev/null || return 0
-  command mkdir -p "$CLI_AC_STATE_DIR" 2>/dev/null || return 0
-  command "$CLI_AC_BIN" daemon </dev/null &>/dev/null &!
+_easycli_ensure_daemon() {
+  [[ -n "${EASYCLI_NO_DAEMON:-}" ]] && return 0
+  _easycli_daemon_alive && return 0
+  command -v "$EASYCLI_BIN" &>/dev/null || return 0
+  command mkdir -p "$EASYCLI_STATE_DIR" 2>/dev/null || return 0
+  command "$EASYCLI_BIN" daemon </dev/null &>/dev/null &!
 }
 
 # --- engine query -----------------------------------------------------------
 
-_cli_ac_parse_response() {
+_easycli_parse_response() {
   local resp="$1"
-  CLI_AC_LABELS=()
-  CLI_AC_DESCS=()
-  CLI_AC_INSERTS=()
-  CLI_AC_SELECTED=1
+  EASYCLI_LABELS=()
+  EASYCLI_DESCS=()
+  EASYCLI_INSERTS=()
+  EASYCLI_SELECTED=1
 
   if command -v python3 &>/dev/null; then
     local -a lines
@@ -78,120 +80,120 @@ for it in d.get("items",[]):
 PY
 )}")
     (( ${#lines[@]} >= 1 )) || return 1
-    CLI_AC_REPLACE_START=${lines[1]%%$'\t'*}
-    CLI_AC_REPLACE_END=${lines[1]#*$'\t'}
+    EASYCLI_REPLACE_START=${lines[1]%%$'\t'*}
+    EASYCLI_REPLACE_END=${lines[1]#*$'\t'}
     local row ins rest lab des
     for row in "${lines[@]:1}"; do
       ins="${row%%$'\t'*}"
       rest="${row#*$'\t'}"
       lab="${rest%%$'\t'*}"
       des="${rest#*$'\t'}"
-      CLI_AC_INSERTS+=("$ins")
-      CLI_AC_LABELS+=("$lab")
-      CLI_AC_DESCS+=("$des")
+      EASYCLI_INSERTS+=("$ins")
+      EASYCLI_LABELS+=("$lab")
+      EASYCLI_DESCS+=("$des")
     done
-    (( ${#CLI_AC_LABELS[@]} > 0 ))
+    (( ${#EASYCLI_LABELS[@]} > 0 ))
   elif command -v jq &>/dev/null; then
-    CLI_AC_REPLACE_START=$(command jq -r '.replace.start // 0' <<< "$resp")
-    CLI_AC_REPLACE_END=$(command jq -r '.replace.end // 0' <<< "$resp")
+    EASYCLI_REPLACE_START=$(command jq -r '.replace.start // 0' <<< "$resp")
+    EASYCLI_REPLACE_END=$(command jq -r '.replace.end // 0' <<< "$resp")
     local ins lab des
     while IFS=$'\t' read -r ins lab des; do
       [[ -z "$ins" ]] && continue
-      CLI_AC_INSERTS+=("$ins")
-      CLI_AC_LABELS+=("$lab")
-      CLI_AC_DESCS+=("$des")
+      EASYCLI_INSERTS+=("$ins")
+      EASYCLI_LABELS+=("$lab")
+      EASYCLI_DESCS+=("$des")
     done < <(command jq -r '.items[] | [.insert,.label,(.description//"")] | @tsv' <<< "$resp")
-    (( ${#CLI_AC_LABELS[@]} > 0 ))
+    (( ${#EASYCLI_LABELS[@]} > 0 ))
   else
     return 1
   fi
 }
 
-_cli_ac_fetch() {
-  _cli_ac_enabled || return 1
-  command -v "$CLI_AC_BIN" &>/dev/null || return 1
+_easycli_fetch() {
+  _easycli_enabled || return 1
+  command -v "$EASYCLI_BIN" &>/dev/null || return 1
   local resp
   # `--flag=value` so a line that starts with a dash is not read as an option.
-  resp=$(command "$CLI_AC_BIN" query \
+  resp=$(command "$EASYCLI_BIN" query \
     --buffer="$BUFFER" \
     --cursor="$CURSOR" \
     --cwd="$PWD" 2>/dev/null) || return 1
   [[ -n "$resp" ]] || return 1
-  _cli_ac_parse_response "$resp"
+  _easycli_parse_response "$resp"
 }
 
 # --- menu -------------------------------------------------------------------
 
-_cli_ac_reset_state() {
-  CLI_AC_MENU_OPEN=0
-  CLI_AC_MENU_KEY=""
-  CLI_AC_LABELS=()
-  CLI_AC_INSERTS=()
-  CLI_AC_DESCS=()
+_easycli_reset_state() {
+  EASYCLI_MENU_OPEN=0
+  EASYCLI_MENU_KEY=""
+  EASYCLI_LABELS=()
+  EASYCLI_INSERTS=()
+  EASYCLI_DESCS=()
 }
 
 # Drop the painted status while ZLE still owns the screen. Clearing a
 # multi-line `zle -M` message after the command has started writing is what
 # leaves the cursor mid-line on the next prompt.
-_cli_ac_reset_display() {
-  if (( CLI_AC_PAINTED )); then
-    CLI_AC_PAINTED=0
+_easycli_reset_display() {
+  if (( EASYCLI_PAINTED )); then
+    EASYCLI_PAINTED=0
     zle -M ""
   fi
-  _cli_ac_reset_state
+  _easycli_reset_state
 }
 
 # True while the menu is open and still describes the current line.
-_cli_ac_menu_active() {
-  (( CLI_AC_MENU_OPEN && ${#CLI_AC_LABELS[@]} > 0 )) &&
-    [[ "$CLI_AC_MENU_KEY" == "${BUFFER}|${CURSOR}" ]]
+_easycli_menu_active() {
+  (( EASYCLI_MENU_OPEN && ${#EASYCLI_LABELS[@]} > 0 )) &&
+    [[ "$EASYCLI_MENU_KEY" == "${BUFFER}|${CURSOR}" ]]
 }
 
-_cli_ac_paint() {
-  local total=${#CLI_AC_LABELS[@]}
-  if (( ! CLI_AC_MENU_OPEN || total == 0 )); then
-    _cli_ac_reset_display
+_easycli_paint() {
+  local total=${#EASYCLI_LABELS[@]}
+  if (( ! EASYCLI_MENU_OPEN || total == 0 )); then
+    _easycli_reset_display
     return
   fi
 
   local -a rows
-  local -i i first=1 last pad=0 max=$CLI_AC_MAX_LINES width=$(( COLUMNS - 1 ))
+  local -i i first=1 last pad=0 max=$EASYCLI_MAX_LINES width=$(( COLUMNS - 1 ))
   local row
   (( max < 1 )) && max=1
   (( max > total )) && max=$total
   # Scroll so the selected row stays visible.
-  (( CLI_AC_SELECTED > max )) && first=$(( CLI_AC_SELECTED - max + 1 ))
+  (( EASYCLI_SELECTED > max )) && first=$(( EASYCLI_SELECTED - max + 1 ))
   last=$(( first + max - 1 ))
 
   for (( i = first; i <= last; i++ )); do
-    (( ${#CLI_AC_LABELS[i]} > pad )) && pad=${#CLI_AC_LABELS[i]}
+    (( ${#EASYCLI_LABELS[i]} > pad )) && pad=${#EASYCLI_LABELS[i]}
   done
 
   for (( i = first; i <= last; i++ )); do
-    if (( i == CLI_AC_SELECTED )); then
+    if (( i == EASYCLI_SELECTED )); then
       row="❯ "
     else
       row="  "
     fi
-    if [[ -n "${CLI_AC_DESCS[i]}" ]]; then
-      row+="${(r:pad:)CLI_AC_LABELS[i]}  ${CLI_AC_DESCS[i]}"
+    if [[ -n "${EASYCLI_DESCS[i]}" ]]; then
+      row+="${(r:pad:)EASYCLI_LABELS[i]}  ${EASYCLI_DESCS[i]}"
     else
-      row+="${CLI_AC_LABELS[i]}"
+      row+="${EASYCLI_LABELS[i]}"
     fi
     rows+=("${row[1,width]}")
   done
-  row="  ${CLI_AC_SELECTED}/${total} · ↑↓ select · Tab insert · Esc close"
+  row="  ${EASYCLI_SELECTED}/${total} · ↑↓ select · Tab insert · Esc close"
   rows+=("${row[1,width]}")
 
   # One row per line, in engine order. (`zle -R` with a list would sort the
   # rows and pack them into columns like a completion listing.)
-  CLI_AC_PAINTED=1
+  EASYCLI_PAINTED=1
   zle -M -- "${(F)rows}"
 }
 
-_cli_ac_refresh() {
-  if ! _cli_ac_enabled; then
-    _cli_ac_reset_display
+_easycli_refresh() {
+  if ! _easycli_enabled; then
+    _easycli_reset_display
     return 0
   fi
   # Only on a normal command line, and only once input has settled: while
@@ -199,98 +201,98 @@ _cli_ac_refresh() {
   [[ "$CONTEXT" == (start|cont) ]] || return 0
   (( PENDING > 0 || ${KEYS_QUEUED_COUNT:-0} > 0 )) && return 0
   if [[ -z "$BUFFER" ]]; then
-    _cli_ac_reset_display
+    _easycli_reset_display
     return 0
   fi
-  if _cli_ac_fetch; then
-    CLI_AC_MENU_OPEN=1
-    CLI_AC_SELECTED=1
-    CLI_AC_MENU_KEY="${BUFFER}|${CURSOR}"
-    _cli_ac_paint
+  if _easycli_fetch; then
+    EASYCLI_MENU_OPEN=1
+    EASYCLI_SELECTED=1
+    EASYCLI_MENU_KEY="${BUFFER}|${CURSOR}"
+    _easycli_paint
   else
-    _cli_ac_reset_display
+    _easycli_reset_display
   fi
   return 0
 }
 
-_cli_ac_insert_selection() {
-  local ins="${CLI_AC_INSERTS[$CLI_AC_SELECTED]}"
-  local -i start=$CLI_AC_REPLACE_START end=$CLI_AC_REPLACE_END
+_easycli_insert_selection() {
+  local ins="${EASYCLI_INSERTS[$EASYCLI_SELECTED]}"
+  local -i start=$EASYCLI_REPLACE_START end=$EASYCLI_REPLACE_END
   (( end > ${#BUFFER} )) && end=${#BUFFER}
   (( start > end )) && start=$end
   (( start < 0 )) && start=0
   # Offsets are 0-based character positions; zsh subscripts are 1-based.
   BUFFER="${BUFFER[1,start]}${ins}${BUFFER[end+1,-1]}"
   CURSOR=$(( start + ${#ins} ))
-  _cli_ac_reset_display
+  _easycli_reset_display
 }
 
 # --- keys -------------------------------------------------------------------
 
 # Run whatever the key was bound to before this plugin took it over.
-_cli_ac_run_original() {
-  local widget="${CLI_AC_ORIG_KEYS[$KEYS]:-$1}"
+_easycli_run_original() {
+  local widget="${EASYCLI_ORIG_KEYS[$KEYS]:-$1}"
   [[ -n "$widget" ]] && zle "$widget"
 }
 
-_cli_ac_expand_or_complete() {
-  if _cli_ac_menu_active; then
-    _cli_ac_insert_selection
+_easycli_expand_or_complete() {
+  if _easycli_menu_active; then
+    _easycli_insert_selection
     return
   fi
-  _cli_ac_reset_display
-  _cli_ac_run_original expand-or-complete
+  _easycli_reset_display
+  _easycli_run_original expand-or-complete
 }
 
-_cli_ac_menu_down() {
-  if ! _cli_ac_menu_active; then
-    _cli_ac_reset_display
-    _cli_ac_run_original down-line-or-history
+_easycli_menu_down() {
+  if ! _easycli_menu_active; then
+    _easycli_reset_display
+    _easycli_run_original down-line-or-history
     return
   fi
-  (( CLI_AC_SELECTED < ${#CLI_AC_LABELS[@]} )) && (( CLI_AC_SELECTED++ ))
-  _cli_ac_paint
+  (( EASYCLI_SELECTED < ${#EASYCLI_LABELS[@]} )) && (( EASYCLI_SELECTED++ ))
+  _easycli_paint
 }
 
-_cli_ac_menu_up() {
+_easycli_menu_up() {
   # Above the first row there is nothing to select, so Up leaves the menu
   # and goes to the command history.
-  if ! _cli_ac_menu_active || (( CLI_AC_SELECTED <= 1 )); then
-    _cli_ac_reset_display
-    _cli_ac_run_original up-line-or-history
+  if ! _easycli_menu_active || (( EASYCLI_SELECTED <= 1 )); then
+    _easycli_reset_display
+    _easycli_run_original up-line-or-history
     return
   fi
-  (( CLI_AC_SELECTED-- ))
-  _cli_ac_paint
+  (( EASYCLI_SELECTED-- ))
+  _easycli_paint
 }
 
-_cli_ac_dismiss() {
-  if (( CLI_AC_MENU_OPEN )); then
-    _cli_ac_reset_display
+_easycli_dismiss() {
+  if (( EASYCLI_MENU_OPEN )); then
+    _easycli_reset_display
     return
   fi
-  _cli_ac_run_original ""
+  _easycli_run_original ""
 }
 
 # Clear a painted multi-line status, then redraw only the edit line. Must
 # run before accept-line / send-break so zsh does not unwind that status
 # after the command has already written to the terminal.
-_cli_ac_clear_before_leave() {
-  if (( CLI_AC_PAINTED )); then
-    CLI_AC_PAINTED=0
+_easycli_clear_before_leave() {
+  if (( EASYCLI_PAINTED )); then
+    EASYCLI_PAINTED=0
     # Clear the multi-line status. Do not pass "$BUFFER" to `zle -R` — that
     # argument is a status string, so it would re-echo the command under the
     # prompt and leave the cursor mid-line for the next prompt.
     zle -M ""
     zle -R
   fi
-  _cli_ac_reset_state
+  _easycli_reset_state
 }
 
-zle -N _cli_ac_expand_or_complete
-zle -N _cli_ac_menu_down
-zle -N _cli_ac_menu_up
-zle -N _cli_ac_dismiss
+zle -N _easycli_expand_or_complete
+zle -N _easycli_menu_down
+zle -N _easycli_menu_up
+zle -N _easycli_dismiss
 
 # Bindings left behind by earlier versions of this plugin. Only matters when
 # this file is re-sourced in a shell that already loaded an older copy.
@@ -301,57 +303,57 @@ bindkey -M main -r '.self-insert' 2>/dev/null
 
 # Take a key over, remembering the widget it was bound to so it keeps
 # working whenever the menu has no use for the key.
-_cli_ac_take_key() {
+_easycli_take_key() {
   local seq="$1" widget="$2" out orig
-  if [[ -z "${CLI_AC_ORIG_KEYS[$seq]:-}" ]]; then
+  if [[ -z "${EASYCLI_ORIG_KEYS[$seq]:-}" ]]; then
     out="$(bindkey -M main -- "$seq" 2>/dev/null)"
     orig="${out##* }"
-    if [[ -n "$orig" && "$orig" != undefined-key && "$orig" != _cli_ac_* && "$orig" != \"* ]]; then
-      CLI_AC_ORIG_KEYS[$seq]="$orig"
+    if [[ -n "$orig" && "$orig" != undefined-key && "$orig" != _easycli_* && "$orig" != \"* ]]; then
+      EASYCLI_ORIG_KEYS[$seq]="$orig"
     fi
   fi
   bindkey -M main -- "$seq" "$widget"
 }
-_cli_ac_take_key $'\t'   _cli_ac_expand_or_complete
-_cli_ac_take_key $'\e'   _cli_ac_dismiss
+_easycli_take_key $'\t'   _easycli_expand_or_complete
+_easycli_take_key $'\e'   _easycli_dismiss
 # Arrow keys, in both normal and application cursor mode.
-_cli_ac_take_key $'\e[A' _cli_ac_menu_up
-_cli_ac_take_key $'\eOA' _cli_ac_menu_up
-_cli_ac_take_key $'\e[B' _cli_ac_menu_down
-_cli_ac_take_key $'\eOB' _cli_ac_menu_down
+_easycli_take_key $'\e[A' _easycli_menu_up
+_easycli_take_key $'\eOA' _easycli_menu_up
+_easycli_take_key $'\e[B' _easycli_menu_down
+_easycli_take_key $'\eOB' _easycli_menu_down
 
 # Wrap a ZLE widget by name. A wrapper already installed by another plugin
 # stays in the chain; re-sourcing this file is a no-op for widgets we own.
-_cli_ac_wrap_widget() {
+_easycli_wrap_widget() {
   local name="$1" id="${1//-/_}" kind="$2" target
   case "${widgets[$name]:-}" in
-    user:_cli_ac_wrapped_*) return 0 ;;
+    user:_easycli_wrapped_*) return 0 ;;
     user:*)
-      zle -A "$name" "_cli_ac_orig_$id"
-      target="_cli_ac_orig_$id"
+      zle -A "$name" "_easycli_orig_$id"
+      target="_easycli_orig_$id"
       ;;
     builtin) target=".$name" ;;
     *) return 0 ;;
   esac
   case "$kind" in
     refresh)
-      eval "_cli_ac_wrapped_$id() { zle $target; local rc=\$?; _cli_ac_refresh; return \$rc }"
+      eval "_easycli_wrapped_$id() { zle $target; local rc=\$?; _easycli_refresh; return \$rc }"
       ;;
     leave)
-      eval "_cli_ac_wrapped_$id() { _cli_ac_clear_before_leave; zle $target }"
+      eval "_easycli_wrapped_$id() { _easycli_clear_before_leave; zle $target }"
       ;;
     *) return 0 ;;
   esac
-  zle -N "$name" "_cli_ac_wrapped_$id"
+  zle -N "$name" "_easycli_wrapped_$id"
 }
 () {
   local w
   for w in self-insert backward-delete-char vi-backward-delete-char \
            delete-char backward-kill-word vi-backward-kill-word; do
-    _cli_ac_wrap_widget "$w" refresh
+    _easycli_wrap_widget "$w" refresh
   done
   for w in accept-line send-break; do
-    _cli_ac_wrap_widget "$w" leave
+    _easycli_wrap_widget "$w" leave
   done
 }
 
@@ -359,26 +361,26 @@ _cli_ac_wrap_widget() {
 
 # Any other change to the line (cursor movement, kill, paste, history) leaves
 # the menu describing a line that is gone: close it.
-_cli_ac_pre_redraw() {
-  if (( CLI_AC_MENU_OPEN )) && [[ "$CLI_AC_MENU_KEY" != "${BUFFER}|${CURSOR}" ]]; then
-    _cli_ac_reset_display
+_easycli_pre_redraw() {
+  if (( EASYCLI_MENU_OPEN )) && [[ "$EASYCLI_MENU_KEY" != "${BUFFER}|${CURSOR}" ]]; then
+    _easycli_reset_display
   fi
   return 0
 }
 
-_cli_ac_line_finish() {
+_easycli_line_finish() {
   # Display was already cleared in accept-line / send-break. Only reset
   # leftover state here (e.g. if some other widget accepted the line).
-  CLI_AC_PAINTED=0
-  _cli_ac_reset_state
+  EASYCLI_PAINTED=0
+  _easycli_reset_state
   return 0
 }
 
 autoload -Uz add-zle-hook-widget 2>/dev/null
 if typeset -f add-zle-hook-widget &>/dev/null; then
-  add-zle-hook-widget line-init _cli_ac_ensure_daemon
-  add-zle-hook-widget line-pre-redraw _cli_ac_pre_redraw
-  add-zle-hook-widget line-finish _cli_ac_line_finish
+  add-zle-hook-widget line-init _easycli_ensure_daemon
+  add-zle-hook-widget line-pre-redraw _easycli_pre_redraw
+  add-zle-hook-widget line-finish _easycli_line_finish
 fi
 
-_cli_ac_ensure_daemon
+_easycli_ensure_daemon

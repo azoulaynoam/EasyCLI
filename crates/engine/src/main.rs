@@ -7,7 +7,7 @@ mod paths;
 mod settings;
 
 use clap::{Parser, Subcommand};
-use cli_autocomplete_protocol::CompleteRequest;
+use easycli_protocol::CompleteRequest;
 
 #[derive(Parser)]
 #[command(name = "easycli", about = "EasyCLI — in-terminal autocomplete for zsh")]

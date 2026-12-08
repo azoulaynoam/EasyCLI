@@ -1,6 +1,6 @@
 use std::path::Path;
 
-use cli_autocomplete_protocol::SuggestionItem;
+use easycli_protocol::SuggestionItem;
 
 use crate::parse::ParsedLine;
 

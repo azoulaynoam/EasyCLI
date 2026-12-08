@@ -33,7 +33,7 @@ final class AutocompleteController: ObservableObject {
 }
 
 @main
-struct CLIAutocompleteMenubarApp: App {
+struct EasyCLIMenubarApp: App {
     @StateObject private var controller = AutocompleteController()
 
     var body: some Scene {

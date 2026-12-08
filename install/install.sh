@@ -12,7 +12,7 @@ echo "Building easycli..."
 (
   cd "$ROOT"
   source "${HOME}/.cargo/env" 2>/dev/null || true
-  cargo build --release -p cli-autocomplete
+  cargo build --release -p easycli
 )
 
 cp "$ROOT/target/release/easycli" "$BIN_DIR/easycli"
@@ -20,11 +20,10 @@ chmod +x "$BIN_DIR/easycli"
 # A daemon started from the previous binary would keep answering with the old
 # code. Stop it; the plugin starts the new one at the next prompt.
 pkill -f "easycli daemon" 2>/dev/null || true
-pkill -f "cli-autocomplete daemon" 2>/dev/null || true
-# Optional JSON overrides: export CLI_AC_SPECS_DIR="$SHARE_DIR/specs" and add *.json there.
+# Optional JSON overrides: export EASYCLI_SPECS_DIR="$SHARE_DIR/specs" and add *.json there.
 cp "$ROOT/zsh/easycli.zsh" "$SHARE_DIR/easycli.zsh"
 
-export CLI_AC_BIN="$BIN_DIR/easycli"
+export EASYCLI_BIN="$BIN_DIR/easycli"
 export PATH="$BIN_DIR:$PATH"
 
 PLUGIN="$SHARE_DIR/easycli.zsh"
@@ -33,7 +32,7 @@ PLUGIN="$SHARE_DIR/easycli.zsh"
 if [[ "$(uname -s)" == Darwin ]] && command -v swift &>/dev/null; then
   echo "Building macOS menu bar helper..."
   if "$ROOT/macos/build-menubar.sh"; then
-    MENUBAR_APP="$ROOT/macos/CLIAutocompleteMenubar.app"
+    MENUBAR_APP="$ROOT/macos/EasyCLIMenubar.app"
     APP_DEST="$HOME/Applications/EasyCLI.app"
     mkdir -p "$HOME/Applications"
     rm -rf "$APP_DEST"

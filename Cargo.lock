@@ -108,28 +108,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1c133bc6a41be0d194c306b5506d15e6feeea7b1d6604bd3f8310dfb2ca96486"
 
 [[package]]
-name = "cli-autocomplete"
-version = "1.0.1"
-dependencies = [
- "clap",
- "cli-autocomplete-protocol",
- "dirs",
- "serde",
- "serde_json",
- "thiserror",
- "tracing",
- "tracing-subscriber",
-]
-
-[[package]]
-name = "cli-autocomplete-protocol"
-version = "1.0.1"
-dependencies = [
- "serde",
- "serde_json",
-]
-
-[[package]]
 name = "colorchoice"
 version = "1.0.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -154,6 +132,28 @@ dependencies = [
  "option-ext",
  "redox_users",
  "windows-sys",
+]
+
+[[package]]
+name = "easycli"
+version = "1.0.2"
+dependencies = [
+ "clap",
+ "dirs",
+ "easycli-protocol",
+ "serde",
+ "serde_json",
+ "thiserror",
+ "tracing",
+ "tracing-subscriber",
+]
+
+[[package]]
+name = "easycli-protocol"
+version = "1.0.2"
+dependencies = [
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

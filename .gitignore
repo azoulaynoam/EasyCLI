@@ -4,7 +4,9 @@
 *.pdb
 
 # Swift / macOS menu bar (built by macos/build-menubar.sh)
-macos/CLIAutocompleteMenubar/.build/
+macos/EasyCLIMenubar/.build/
+macos/EasyCLIMenubar.app/
+macos/CLIAutocompleteMenubar/
 macos/CLIAutocompleteMenubar.app/
 **/*.dSYM/
 .swiftpm/

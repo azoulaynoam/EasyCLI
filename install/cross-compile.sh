@@ -16,7 +16,7 @@ mkdir -p dist
 for t in "${TARGETS[@]}"; do
   echo "== $t =="
   rustup target add "$t" 2>/dev/null || true
-  cargo build --release -p cli-autocomplete --target "$t"
+  cargo build --release -p easycli --target "$t"
   ext=""
   [[ "$t" == *windows* ]] && ext=".exe"
   out="dist/easycli-${t}${ext}"

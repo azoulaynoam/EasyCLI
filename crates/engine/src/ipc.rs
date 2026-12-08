@@ -1,7 +1,7 @@
 use std::io::{BufRead, BufReader, Write};
 use std::sync::{Mutex, OnceLock};
 
-use cli_autocomplete_protocol::{CompleteRequest, CompleteResponse};
+use easycli_protocol::{CompleteRequest, CompleteResponse};
 use thiserror::Error;
 
 use crate::complete::Completer;

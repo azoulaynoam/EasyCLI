@@ -1,5 +1,5 @@
 [package]
-name = "cli-autocomplete-protocol"
+name = "easycli-protocol"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

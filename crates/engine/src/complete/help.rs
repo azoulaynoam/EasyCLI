@@ -3,7 +3,7 @@ use std::path::Path;
 use std::process::Command;
 use std::time::{Duration, Instant};
 
-use cli_autocomplete_protocol::{SuggestionItem, SuggestionKind};
+use easycli_protocol::{SuggestionItem, SuggestionKind};
 
 use crate::parse::{CompletionContext, ParsedLine};
 

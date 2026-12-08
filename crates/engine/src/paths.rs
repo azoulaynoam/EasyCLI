@@ -1,6 +1,15 @@
 use std::path::PathBuf;
 
 pub const APP_DIR_NAME: &str = "easycli";
+const LEGACY_APP_DIR_NAME: &str = "cli-autocomplete";
+
+/// Prefer `name`, then legacy `legacy_name` (pre–1.0.2 env vars).
+pub fn env_with_legacy(name: &str, legacy_name: &str) -> Option<String> {
+    std::env::var(name)
+        .ok()
+        .filter(|s| !s.is_empty())
+        .or_else(|| std::env::var(legacy_name).ok().filter(|s| !s.is_empty()))
+}
 
 #[cfg(unix)]
 pub const SOCKET_FILE: &str = "engine.sock";
@@ -8,7 +17,27 @@ pub const SOCKET_FILE: &str = "engine.sock";
 #[cfg(windows)]
 pub const PIPE_NAME: &str = r"\\.\pipe\easycli";
 
-pub fn state_dir() -> PathBuf {
+pub fn migrate_legacy_state() {
+    let new = state_dir_inner();
+    let enabled = new.join(crate::settings::ENABLED_FILE);
+    if enabled.exists() {
+        return;
+    }
+    let Some(home) = dirs::home_dir() else {
+        return;
+    };
+    let old = home.join(".local/state").join(LEGACY_APP_DIR_NAME);
+    let old_enabled = old.join(crate::settings::ENABLED_FILE);
+    if !old_enabled.exists() {
+        return;
+    }
+    if std::fs::create_dir_all(&new).is_err() {
+        return;
+    }
+    let _ = std::fs::copy(&old_enabled, &enabled);
+}
+
+fn state_dir_inner() -> PathBuf {
     if let Ok(xdg) = std::env::var("XDG_STATE_HOME") {
         return PathBuf::from(xdg).join(APP_DIR_NAME);
     }
@@ -67,7 +96,12 @@ pub fn config_dir() -> PathBuf {
                 h.join(".config").join(APP_DIR_NAME)
             }
         })
-        .unwrap_or_else(|| state_dir())
+        .unwrap_or_else(|| state_dir_inner())
+}
+
+pub fn state_dir() -> PathBuf {
+    migrate_legacy_state();
+    state_dir_inner()
 }
 
 pub fn bundled_specs_dir() -> PathBuf {

@@ -2,14 +2,14 @@
 import PackageDescription
 
 let package = Package(
-    name: "CLIAutocompleteMenubar",
+    name: "EasyCLIMenubar",
     platforms: [.macOS(.v13)],
     products: [
-        .executable(name: "CLIAutocompleteMenubar", targets: ["CLIAutocompleteMenubar"]),
+        .executable(name: "EasyCLIMenubar", targets: ["EasyCLIMenubar"]),
     ],
     targets: [
         .executableTarget(
-            name: "CLIAutocompleteMenubar",
+            name: "EasyCLIMenubar",
             path: "Sources"
         ),
     ]

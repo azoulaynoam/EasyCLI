@@ -33,10 +33,10 @@ pub fn install_zsh(plugin_path: &str) -> Result<(), Box<dyn std::error::Error>> 
     fs::create_dir_all(&cfg)?;
     let install_meta = cfg.join("install.env");
     let mut meta = fs::File::create(install_meta)?;
-    writeln!(meta, "CLI_AC_PLUGIN={plugin_path}")?;
+    writeln!(meta, "EASYCLI_PLUGIN={plugin_path}")?;
     writeln!(
         meta,
-        "CLI_AC_BIN={}",
+        "EASYCLI_BIN={}",
         std::env::current_exe()?.display()
     )?;
 

@@ -2,7 +2,7 @@ use std::collections::HashMap;
 use std::fs;
 use std::path::Path;
 
-use cli_autocomplete_protocol::{SuggestionItem, SuggestionKind};
+use easycli_protocol::{SuggestionItem, SuggestionKind};
 use serde::Deserialize;
 
 use crate::parse::{CompletionContext, ParsedLine};

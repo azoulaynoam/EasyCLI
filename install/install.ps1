@@ -8,13 +8,13 @@ $ShareDir = Join-Path $Prefix "share\easycli"
 New-Item -ItemType Directory -Force -Path $BinDir, $ShareDir | Out-Null
 
 Push-Location $Root
-cargo build --release -p cli-autocomplete
+cargo build --release -p easycli
 Pop-Location
 
 Copy-Item (Join-Path $Root "target\release\easycli.exe") (Join-Path $BinDir "easycli.exe") -Force
-# Optional: set CLI_AC_SPECS_DIR to a folder of JSON override specs.
+# Optional: set EASYCLI_SPECS_DIR to a folder of JSON override specs.
 Copy-Item (Join-Path $Root "zsh\easycli.zsh") (Join-Path $ShareDir "easycli.zsh") -Force
 
 Write-Host "Installed to $BinDir\easycli.exe"
-Write-Host "Use from Git Bash/WSL zsh with CLI_AC_BIN set to that path."
+Write-Host "Use from Git Bash/WSL zsh with EASYCLI_BIN set to that path."
 Write-Host "Run: easycli doctor"

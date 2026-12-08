@@ -7,7 +7,7 @@ pub mod spec;
 
 use std::path::Path;
 
-use cli_autocomplete_protocol::{CompleteRequest, CompleteResponse, ReplaceRange};
+use easycli_protocol::{CompleteRequest, CompleteResponse, ReplaceRange};
 
 use crate::parse::CompletionContext;
 use path_env::{path_commands, PathCommandCache};
@@ -15,16 +15,14 @@ use path_fs::complete_paths;
 
 pub struct Completer {
     dynamic: dynamic::DynamicEngine,
-    /// Optional JSON overrides when `CLI_AC_SPECS_DIR` is set (not required).
+    /// Optional JSON overrides when `EASYCLI_SPECS_DIR` is set (not required).
     specs: Option<spec::SpecRegistry>,
     path_cache: PathCommandCache,
 }
 
 impl Completer {
     pub fn new() -> Self {
-        let specs = std::env::var("CLI_AC_SPECS_DIR")
-            .ok()
-            .filter(|s| !s.is_empty())
+        let specs = crate::paths::env_with_legacy("EASYCLI_SPECS_DIR", "CLI_AC_SPECS_DIR")
             .map(|d| spec::SpecRegistry::load_from_dir(Path::new(&d)));
         Self {
             dynamic: dynamic::DynamicEngine::new(),
@@ -78,7 +76,7 @@ impl Completer {
         parsed: &crate::parse::ParsedLine,
         cwd: &Path,
         path_env: &str,
-    ) -> Vec<cli_autocomplete_protocol::SuggestionItem> {
+    ) -> Vec<easycli_protocol::SuggestionItem> {
         let from_spec = self
             .specs
             .as_ref()
@@ -94,7 +92,7 @@ impl Completer {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use cli_autocomplete_protocol::CompleteRequest;
+    use easycli_protocol::CompleteRequest;
     #[test]
     fn git_subcommands_from_help() {
         if std::process::Command::new("git")
