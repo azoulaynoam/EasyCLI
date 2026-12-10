@@ -125,6 +125,37 @@ enum UpdateChecker {
         )
     }
 
+    static func brewExecutable() -> String? {
+        for path in ["/opt/homebrew/bin/brew", "/usr/local/bin/brew"] {
+            if FileManager.default.isExecutableFile(atPath: path) {
+                return path
+            }
+        }
+        return nil
+    }
+
+    /// `brew upgrade easycli` and re-run `easycli install` for the zsh plugin. Returns an error message on failure.
+    static func runHomebrewUpgrade() async -> String? {
+        guard let brew = brewExecutable() else {
+            return "Homebrew not found."
+        }
+        let upgradeCode = await runProcess(executable: brew, arguments: ["upgrade", "easycli"])
+        if upgradeCode != 0 {
+            return "brew upgrade easycli failed (exit \(upgradeCode))."
+        }
+        guard let bin = easycliBinary() else {
+            return "Upgrade finished, but easycli was not found."
+        }
+        let prefix = await runProcessOutput(executable: brew, arguments: ["--prefix"])?
+            .trimmingCharacters(in: .whitespacesAndNewlines) ?? "/opt/homebrew"
+        let plugin = "\(prefix)/share/easycli/easycli.zsh"
+        let installCode = await runProcess(executable: bin, arguments: ["install", "--plugin", plugin])
+        if installCode != 0 {
+            return "Upgraded, but plugin install failed. Run easycli install in Terminal."
+        }
+        return nil
+    }
+
     static func startDetachedUpdate() -> Bool {
         guard let bin = easycliBinary(), supportsInAppUpdate(binary: bin) else { return false }
         let proc = Process()
@@ -177,6 +208,54 @@ enum UpdateChecker {
                     }
                 }
                 continuation.resume(returning: nil)
+            }
+        }
+    }
+
+    private static func runProcess(executable: String, arguments: [String]) async -> Int32 {
+        await withCheckedContinuation { continuation in
+            DispatchQueue.global(qos: .userInitiated).async {
+                let proc = Process()
+                proc.executableURL = URL(fileURLWithPath: executable)
+                proc.arguments = arguments
+                proc.environment = augmentedEnvironment()
+                proc.standardOutput = FileHandle.nullDevice
+                proc.standardError = FileHandle.nullDevice
+                do {
+                    try proc.run()
+                } catch {
+                    continuation.resume(returning: -1)
+                    return
+                }
+                proc.waitUntilExit()
+                continuation.resume(returning: proc.terminationStatus)
+            }
+        }
+    }
+
+    private static func runProcessOutput(executable: String, arguments: [String]) async -> String? {
+        await withCheckedContinuation { continuation in
+            DispatchQueue.global(qos: .userInitiated).async {
+                let proc = Process()
+                proc.executableURL = URL(fileURLWithPath: executable)
+                proc.arguments = arguments
+                proc.environment = augmentedEnvironment()
+                let pipe = Pipe()
+                proc.standardOutput = pipe
+                proc.standardError = FileHandle.nullDevice
+                do {
+                    try proc.run()
+                } catch {
+                    continuation.resume(returning: nil)
+                    return
+                }
+                let data = pipe.fileHandleForReading.readDataToEndOfFile()
+                proc.waitUntilExit()
+                guard proc.terminationStatus == 0 else {
+                    continuation.resume(returning: nil)
+                    return
+                }
+                continuation.resume(returning: String(data: data, encoding: .utf8))
             }
         }
     }

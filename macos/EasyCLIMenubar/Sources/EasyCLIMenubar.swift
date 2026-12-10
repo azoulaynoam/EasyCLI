@@ -67,6 +67,20 @@ final class AutocompleteController: ObservableObject {
         }
     }
 
+    func installHomebrewUpdate() async {
+        guard !updateInProgress, usesHomebrewUpdates, updateAvailable else { return }
+        updateInProgress = true
+        updateMessage = "Running brew upgrade easycli…"
+        let err = await UpdateChecker.runHomebrewUpgrade()
+        updateInProgress = false
+        if let err {
+            updateMessage = err
+        } else {
+            updateMessage = "Updated. Restart zsh or run: source ~/.zshrc"
+        }
+        await checkForUpdates()
+    }
+
     func setEnabled(_ on: Bool) {
         isEnabled = on
         EnabledStore.write(on)
@@ -198,8 +212,18 @@ struct EasyCLIMenubarApp: App {
                         Text("Updating…")
                             .font(.caption)
                             .foregroundStyle(.secondary)
+                    } else if controller.usesHomebrewUpdates && controller.updateAvailable {
+                        Text("Update available: \(controller.remoteVersion)")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                        Button("Upgrade with Homebrew") {
+                            Task { await controller.installHomebrewUpdate() }
+                        }
+                        Button("Check for updates") {
+                            Task { await controller.checkForUpdates() }
+                        }
                     } else if controller.usesHomebrewUpdates {
-                        Text("Installed with Homebrew")
+                        Text("Installed with Homebrew · up to date")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                         Button("Check for updates") {
