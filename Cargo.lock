@@ -136,7 +136,7 @@ dependencies = [
 
 [[package]]
 name = "easycli"
-version = "1.0.6"
+version = "1.0.7"
 dependencies = [
  "clap",
  "dirs",
@@ -150,7 +150,7 @@ dependencies = [
 
 [[package]]
 name = "easycli-protocol"
-version = "1.0.6"
+version = "1.0.7"
 dependencies = [
  "serde",
  "serde_json",
