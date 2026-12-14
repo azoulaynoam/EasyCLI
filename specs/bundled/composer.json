@@ -1,0 +1,38 @@
+{
+  "name": "composer",
+  "description": "PHP dependency manager",
+  "subcommands": [
+    { "name": "install", "description": "Install dependencies from composer.lock" },
+    { "name": "update", "description": "Update dependencies to latest versions" },
+    { "name": "require", "description": "Add packages to composer.json and install them" },
+    { "name": "remove", "description": "Remove packages from composer.json" },
+    { "name": "dump-autoload", "description": "Dump the autoloader" },
+    { "name": "validate", "description": "Validate composer.json and composer.lock" },
+    { "name": "show", "description": "Show information about packages" },
+    { "name": "outdated", "description": "Show outdated packages" },
+    { "name": "search", "description": "Search for packages on Packagist" },
+    { "name": "run-script", "description": "Run scripts defined in composer.json" },
+    { "name": "run", "description": "Alias for run-script" },
+    { "name": "exec", "description": "Execute a vendored binary" },
+    { "name": "config", "description": "Set config options" },
+    { "name": "clear-cache", "description": "Clear composer's cache" },
+    { "name": "diagnose", "description": "Diagnose the system" },
+    { "name": "init", "description": "Create a basic composer.json" },
+    { "name": "create-project", "description": "Create a new project from a package" },
+    { "name": "global", "description": "Manage global composer packages" },
+    { "name": "archive", "description": "Create an archive of the package" },
+    { "name": "licenses", "description": "Show licenses of dependencies" },
+    { "name": "reinstall", "description": "Reinstall all packages" },
+    { "name": "status", "description": "Show modified packages" },
+    { "name": "suggests", "description": "Show package suggestions" },
+    { "name": "why", "description": "Explain why a package is installed" },
+    { "name": "why-not", "description": "Explain why a package cannot be installed" },
+    { "name": "help", "description": "Show help" }
+  ],
+  "options": [
+    { "name": "--version", "description": "Show version" },
+    { "name": "-h", "description": "Show help" },
+    { "name": "-v", "description": "Verbose output" },
+    { "name": "--no-dev", "description": "Skip dev dependencies" }
+  ]
+}

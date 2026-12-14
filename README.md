@@ -6,7 +6,9 @@
 
 - Commands from `$PATH`
 - Subcommands and flags by running the real binary and parsing `--help` (cached in the daemon)
-- `npm run` / `make` targets from `package.json` and `Makefile` in the current directory
+- Bundled specs for **npm**, **pip**, **composer**, **cargo**, **git**, **docker**, **kubectl**
+- `npm run` / `composer run-script` scripts from `package.json` and `composer.json`
+- `make` targets from `Makefile` in the current directory
 - Optional JSON overrides via `EASYCLI_SPECS_DIR` (not required)
 - File and directory completion
 - `git checkout` / `git switch` branch names (via `git branch`)

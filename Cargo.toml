@@ -3,6 +3,6 @@ resolver = "2"
 members = ["crates/protocol", "crates/engine"]
 
 [workspace.package]
-version = "1.0.8"
+version = "1.0.9"
 edition = "2021"
 license = "MIT"

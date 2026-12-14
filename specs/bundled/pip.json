@@ -1,0 +1,27 @@
+{
+  "name": "pip",
+  "description": "Python package installer",
+  "subcommands": [
+    { "name": "install", "description": "Install packages" },
+    { "name": "uninstall", "description": "Uninstall packages" },
+    { "name": "download", "description": "Download packages" },
+    { "name": "wheel", "description": "Build wheels from a requirement" },
+    { "name": "list", "description": "List installed packages" },
+    { "name": "show", "description": "Show information about installed packages" },
+    { "name": "freeze", "description": "Output installed packages in requirements format" },
+    { "name": "check", "description": "Verify installed packages have compatible dependencies" },
+    { "name": "index", "description": "Interact with the package index" },
+    { "name": "search", "description": "Search PyPI for packages" },
+    { "name": "cache", "description": "Inspect and manipulate pip's wheel cache" },
+    { "name": "config", "description": "Manage local pip configuration" },
+    { "name": "debug", "description": "Show debug information" },
+    { "name": "inspect", "description": "Inspect Python environments" },
+    { "name": "hash", "description": "Compute hashes of package archives" },
+    { "name": "help", "description": "Show help for commands" }
+  ],
+  "options": [
+    { "name": "--version", "description": "Show version" },
+    { "name": "-h", "description": "Show help" },
+    { "name": "-v", "description": "Verbose output" }
+  ]
+}
