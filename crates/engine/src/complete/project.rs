@@ -28,7 +28,11 @@ fn npm_run_scripts(cwd: &Path, parsed: &ParsedLine, prefix: &str) -> Vec<Suggest
         .skip(1)
         .map(|w| w.text.as_str())
         .collect();
-    if !chain.is_empty() && chain[0] != "run" {
+    // Only `package.json` scripts after `npm run` / `npm run-script`.
+    if !chain
+        .first()
+        .is_some_and(|w| *w == "run" || *w == "run-script")
+    {
         return Vec::new();
     }
     let pkg = cwd.join("package.json");
@@ -98,4 +102,18 @@ fn makefile_targets(cwd: &Path, prefix: &str) -> Vec<SuggestionItem> {
     items.sort_by(|a, b| a.label.cmp(&b.label));
     items.dedup_by(|a, b| a.label == b.label);
     items
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::parse::{parse_line, CompletionContext};
+
+    #[test]
+    fn npm_space_does_not_list_package_scripts_without_run() {
+        let cwd = std::env::temp_dir().join("easycli-npm-no-scripts-here");
+        let parsed = parse_line("npm ", 4);
+        assert_eq!(parsed.context, CompletionContext::Subcommand);
+        assert!(suggest(&parsed, &cwd).is_empty());
+    }
 }

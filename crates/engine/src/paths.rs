@@ -121,6 +121,15 @@ pub fn bundled_specs_dir() -> PathBuf {
         if share.is_dir() {
             return share;
         }
+        // Homebrew: …/opt/easycli/share/easycli/specs/*.json (no bundled/ subdir)
+        let share_flat = parent
+            .join("..")
+            .join("share")
+            .join("easycli")
+            .join("specs");
+        if share_flat.is_dir() {
+            return share_flat;
+        }
         // Windows layout next to the exe: share\easycli\specs\bundled
         let win_share = parent
             .join("share")
@@ -129,6 +138,10 @@ pub fn bundled_specs_dir() -> PathBuf {
             .join("bundled");
         if win_share.is_dir() {
             return win_share;
+        }
+        let win_flat = parent.join("share").join("easycli").join("specs");
+        if win_flat.is_dir() {
+            return win_flat;
         }
     }
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))

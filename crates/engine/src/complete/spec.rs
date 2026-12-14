@@ -64,6 +64,27 @@ pub struct SpecRegistry {
 impl SpecRegistry {
     pub fn load_from_dir(dir: &Path) -> Self {
         let mut by_name = HashMap::new();
+        Self::merge_dir(&mut by_name, dir);
+        Self { by_name }
+    }
+
+    /// Bundled specs next to the binary, with optional `EASYCLI_SPECS_DIR` overrides.
+    pub fn load_default() -> Self {
+        let mut by_name = HashMap::new();
+        Self::merge_dir(&mut by_name, &crate::paths::bundled_specs_dir());
+        if let Some(dir) =
+            crate::paths::env_with_legacy("EASYCLI_SPECS_DIR", "CLI_AC_SPECS_DIR")
+        {
+            Self::merge_dir(&mut by_name, Path::new(&dir));
+        }
+        Self { by_name }
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.by_name.is_empty()
+    }
+
+    fn merge_dir(by_name: &mut HashMap<String, CommandSpec>, dir: &Path) {
         if let Ok(entries) = fs::read_dir(dir) {
             for entry in entries.flatten() {
                 let path = entry.path();
@@ -76,7 +97,6 @@ impl SpecRegistry {
                 }
             }
         }
-        Self { by_name }
     }
 
     pub fn get(&self, name: &str) -> Option<&CommandSpec> {

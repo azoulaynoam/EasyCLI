@@ -22,8 +22,8 @@ pub struct Completer {
 
 impl Completer {
     pub fn new() -> Self {
-        let specs = crate::paths::env_with_legacy("EASYCLI_SPECS_DIR", "CLI_AC_SPECS_DIR")
-            .map(|d| spec::SpecRegistry::load_from_dir(Path::new(&d)));
+        let registry = spec::SpecRegistry::load_default();
+        let specs = (!registry.is_empty()).then_some(registry);
         Self {
             dynamic: dynamic::DynamicEngine::new(),
             specs,

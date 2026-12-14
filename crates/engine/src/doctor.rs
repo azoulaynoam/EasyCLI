@@ -29,9 +29,13 @@ pub fn run() -> i32 {
         state_dir().join(settings::ENABLED_FILE).display()
     );
     println!("  completion: dynamic (--help parsing + project files)");
+    println!(
+        "  bundled specs: {}",
+        crate::paths::bundled_specs_dir().display()
+    );
     match crate::paths::env_with_legacy("EASYCLI_SPECS_DIR", "CLI_AC_SPECS_DIR") {
         Some(d) => println!("  JSON overrides (EASYCLI_SPECS_DIR): {d}"),
-        None => println!("  JSON overrides: none (set EASYCLI_SPECS_DIR for custom specs)"),
+        None => println!("  JSON overrides: none"),
     }
 
     if let Ok(path) = std::env::var("PATH") {
